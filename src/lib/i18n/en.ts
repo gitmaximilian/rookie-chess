@@ -1441,6 +1441,8 @@ export const en = {
 		rating: (p: P) => `Rating ${p.elo}`,
 		legendGap: 'Missing to 1600',
 		legendOpen: 'not enough data yet',
+		fewCorners:
+			'Too few analysed games for a full picture yet – every analysed game fills the corners.',
 		gapList: 'Skills by gap to 1600',
 		open: 'not enough data yet',
 		needGames: (p: P) =>

@@ -1504,6 +1504,8 @@ export const de: Shape<typeof en> = {
 		rating: (p: P) => `Wertung ${p.elo}`,
 		legendGap: 'fehlt bis 1600',
 		legendOpen: 'noch zu wenige Partien',
+		fewCorners:
+			'Noch zu wenige analysierte Partien für ein ganzes Bild – jede analysierte Partie füllt die Ecken.',
 		gapList: 'Fähigkeiten nach Lücke zu 1600',
 		open: 'noch zu wenige Daten',
 		needGames: (p: P) =>

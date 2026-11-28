@@ -44,7 +44,32 @@
 
 	const known = (v: SkillValue) => v.elo !== null;
 	const corners = $derived(values.map((v, i) => pt(i, rOf(known(v) ? v.elo! : v.prior))));
-	const shape = $derived(corners.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+	/**
+	 * Gefüllt wird nur, was gemessen ist: ein Keil zwischen zwei Nachbarecken nur, wenn beide Daten haben.
+	 * Aufeinanderfolgende Keile werden zu einer Fläche (Mitte → Ecke a … Ecke b), damit keine Nähte entstehen.
+	 */
+	const xy = (p: { x: number; y: number }) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+	/** Flächen über die gemessenen Keile, für beliebige Eckpunkte (deine Form oder der Ring) */
+	function runs(pts: { x: number; y: number }[]): string[] {
+		const ok = values.map(known);
+		if (ok.every(Boolean)) return [pts.map(xy).join(' ')];
+		const out: string[] = [];
+		// Start hinter einer offenen Ecke, damit eine Fläche nicht über den Anfang hinweg zerfällt
+		const start = ok.findIndex((x) => !x);
+		let run: number[] = [];
+		for (let k = 1; k <= n; k++) {
+			const i = (start + k) % n;
+			if (ok[i]) run.push(i);
+			if (!ok[i] || k === n) {
+				if (run.length >= 2) out.push([`${CX},${CY}`, ...run.map((j) => xy(pts[j]))].join(' '));
+				run = [];
+			}
+		}
+		return out;
+	}
+	const fills = $derived(runs(corners));
+	/** getönte Lücke nur, wo gemessen ist – offene Keile bleiben Papier („noch unbekannt“) */
+	const gaps = $derived(runs(Array.from({ length: n }, (_, i) => pt(i, rOf(GOAL)))));
 	/** Kanten: gestrichelt, wenn eine Ecke noch geschätzt ist */
 	const edges = $derived(
 		corners.map((p, i) => {
@@ -84,12 +109,14 @@
 		<polygon class="paper" points={poly(R)} />
 		<polygon class="grid" points={poly(rOf(1000))} />
 		<!-- Ziel 1600: getönte Fläche = was bis zum Ziel fehlt, darauf deine Form -->
-		<polygon class="goal-fill" points={poly(rOf(GOAL))} />
+		{#each gaps as g, i (i)}<polygon class="goal-fill" points={g} />{/each}
 		{#each values as v, i (v.skill)}
 			{@const p = pt(i, R)}
 			<line class="spoke" x1={CX} y1={CY} x2={p.x} y2={p.y} />
 		{/each}
-		<polygon class="shape" points={shape} />
+		<g class="shape-g">
+			{#each fills as f, i (i)}<polygon class="shape" points={f} />{/each}
+		</g>
 		<polygon class="goal" points={poly(rOf(GOAL))} />
 		<text class="ring-tag" x={ringTag.x} y={ringTag.y}>{GOAL}</text>
 
@@ -185,6 +212,26 @@
 		font-size: 13px;
 		font-weight: 650;
 		fill: var(--tile-text, var(--text));
+	}
+
+	/* ein ruhiger Auftritt: die Form wächst einmal aus der Mitte */
+	.shape-g {
+		transform-box: view-box;
+		transform-origin: 180px 146px;
+		animation: grow 520ms var(--ease-out, ease-out) both;
+	}
+
+	@keyframes grow {
+		from {
+			transform: scale(0.82);
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.shape-g {
+			animation: none;
+		}
 	}
 
 	.shape {

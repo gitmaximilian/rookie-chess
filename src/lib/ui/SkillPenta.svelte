@@ -56,7 +56,7 @@
 	const MAX = 2000;
 	const pos = (elo: number) => Math.max(0, Math.min(100, ((elo - MIN) / (MAX - MIN)) * 100));
 
-	const v = $derived(chosen ? values.find((x) => x.skill === chosen)! : null);
+	const measured = $derived(values.filter((x) => x.elo !== null).length);
 	const fmt = (s: Skill, x: number) =>
 		s === 'safety'
 			? x.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -74,8 +74,78 @@
 		conversion: '/puzzles?theme=crushing',
 		endgame: '/learn/endgame'
 	};
-	const pick = (s: Skill) => (chosen = chosen === s ? null : s);
+	function pick(s: Skill) {
+		chosen = chosen === s ? null : s;
+		if (!chosen) return;
+		// aus dem Bild angetippt: die geöffnete Zeile in Sicht holen (ohne Sprung, wenn sie schon sichtbar ist)
+		const id = chosen;
+		requestAnimationFrame(() =>
+			document
+				.querySelector(`[data-testid="skill-row-${id}"]`)
+				?.closest('li')
+				?.scrollIntoView({
+					block: 'nearest',
+					behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+				})
+		);
+	}
 </script>
+
+{#snippet detailCard(v: SkillValue)}
+	<div class="detail card" data-testid="skill-detail">
+		<h3>{t(`skills.name.${v.skill}`)}</h3>
+		<p class="d-what">{t(`skills.what.${v.skill}`)}</p>
+
+		{#if v.elo !== null && v.value !== null}
+			<p class="d-you">
+				<span>{t(`skills.unit.${v.skill}`, { v: fmt(v.skill, v.value) })}</span>
+				<span class="d-ref"
+					>{t('skills.atGoal', { v: fmt(v.skill, valueAt(v.skill, GOAL, table)) })}</span
+				>
+			</p>
+			<p class="d-elo">
+				{t('skills.eloRange', {
+					elo: eloFor(v.elo, chesscom),
+					low: eloFor(v.low ?? v.elo, chesscom),
+					high: eloFor(v.high ?? v.elo, chesscom)
+				})}
+			</p>
+		{:else if v.hidden}
+			<p class="d-need" data-testid="skill-hidden">{t('skills.hiddenSpeed')}</p>
+		{:else}
+			<p class="d-need">{t('skills.needMoreShort', { n: v.missingGames })}</p>
+		{/if}
+
+		<div class="next" data-testid="skill-next">
+			<p>
+				{#if viaSafety}
+					<span data-testid="skill-via-safety"
+						>{t('skills.viaSafetyShort', { pct: blunderPct })}</span
+					>
+				{:else}
+					{t(`skills.howShort.${v.skill}`)}
+				{/if}
+			</p>
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- HREF wird hier aufgelöst -->
+			<a class="btn small" href={resolve(HREF[ctaSkill] as '/')}
+				>{t(`skills.cta.${ctaSkill}`)} <ArrowRight size={15} /></a
+			>
+		</div>
+
+		<details class="more">
+			<summary>{t('skills.calcTitle')} <ChevronDown size={16} /></summary>
+			<p>{t(`skills.calc.${v.skill}`)}</p>
+			{#if v.games > 0}<p>
+					{t('skills.calcSample', {
+						games: v.games,
+						what: t(`skills.sample.${v.skill}`, { n: v.n }),
+						min: v.need
+					})}
+				</p>{/if}
+			<p class="note">{t(rating ? 'skills.noteRating' : 'skills.noteLevel')}</p>
+		</details>
+	</div>
+{/snippet}
 
 <section class="penta" data-testid="skill-penta">
 	<header class="ph">
@@ -120,65 +190,14 @@
 							>
 						{/if}
 					</button>
+					<!-- die Erklärung öffnet sich direkt unter der Zeile, nicht am Ende der Liste -->
+					{#if chosen === x.skill}{@render detailCard(x)}{/if}
 				</li>
 			{/each}
 		</ul>
 	</div>
-
-	{#if v}
-		<div class="detail card" data-testid="skill-detail">
-			<h3>{t(`skills.name.${v.skill}`)}</h3>
-			<p class="d-what">{t(`skills.what.${v.skill}`)}</p>
-
-			{#if v.elo !== null && v.value !== null}
-				<p class="d-you">
-					<span>{t(`skills.unit.${v.skill}`, { v: fmt(v.skill, v.value) })}</span>
-					<span class="d-ref"
-						>{t('skills.atGoal', { v: fmt(v.skill, valueAt(v.skill, GOAL, table)) })}</span
-					>
-				</p>
-				<p class="d-elo">
-					{t('skills.eloRange', {
-						elo: eloFor(v.elo, chesscom),
-						low: eloFor(v.low ?? v.elo, chesscom),
-						high: eloFor(v.high ?? v.elo, chesscom)
-					})}
-				</p>
-			{:else if v.hidden}
-				<p class="d-need" data-testid="skill-hidden">{t('skills.hiddenSpeed')}</p>
-			{:else}
-				<p class="d-need">{t('skills.needMoreShort', { n: v.missingGames })}</p>
-			{/if}
-
-			<div class="next" data-testid="skill-next">
-				<p>
-					{#if viaSafety}
-						<span data-testid="skill-via-safety"
-							>{t('skills.viaSafetyShort', { pct: blunderPct })}</span
-						>
-					{:else}
-						{t(`skills.howShort.${v.skill}`)}
-					{/if}
-				</p>
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- HREF wird hier aufgelöst -->
-				<a class="btn small" href={resolve(HREF[ctaSkill] as '/')}
-					>{t(`skills.cta.${ctaSkill}`)} <ArrowRight size={15} /></a
-				>
-			</div>
-
-			<details class="more">
-				<summary>{t('skills.calcTitle')} <ChevronDown size={16} /></summary>
-				<p>{t(`skills.calc.${v.skill}`)}</p>
-				<p>
-					{t('skills.calcSample', {
-						games: v.games,
-						what: t(`skills.sample.${v.skill}`, { n: v.n }),
-						min: v.need
-					})}
-				</p>
-				<p class="note">{t(rating ? 'skills.noteRating' : 'skills.noteLevel')}</p>
-			</details>
-		</div>
+	{#if measured < 3 && values.some((x) => x.n > 0)}
+		<p class="few" data-testid="penta-few">{t('skills.fewCorners')}</p>
 	{/if}
 </section>
 
@@ -218,7 +237,7 @@
 		.body {
 			display: grid;
 			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-			align-items: center;
+			align-items: start;
 			gap: 1.5rem;
 		}
 	}
@@ -326,7 +345,15 @@
 		color: var(--tile-text-2, var(--text-2));
 	}
 
+	.few {
+		font-size: 0.85rem;
+		line-height: 1.4;
+		color: var(--tile-text-2, var(--text-2));
+		text-align: center;
+	}
+
 	.detail {
+		margin: 0.15rem 0 0.5rem;
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;

@@ -2,7 +2,7 @@
 
 A chess trainer for beginners as a Progressive Web App for iPhone, iPad and Mac – completely free, offline-capable, no App Store, no account, no tracking. English and German.
 
-**Live:** https://rookie.maximilianauer.at · **Version:** 0.13.0
+**Live:** https://rookie.maximilianauer.at · **Version:** 0.14.0
 
 | Home                                                                                                                                                        | Coach                                                                                                                                                                                        | Play                                                                                                   | Game review                                                                                                                                   | Blunder check                                                                                            |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -17,6 +17,14 @@ A chess trainer for beginners as a Progressive Web App for iPhone, iPad and Mac 
 | <img src="docs/screenshots/desktop-analysis-light.png" width="420" alt="Game review on desktop in light mode: the best move marked on the board, the engine's top moves and a prompt to replay your mistakes"> | <img src="docs/screenshots/desktop-analysis-dark.png" width="420" alt="Game review on desktop in dark mode"> |
 
 Screenshots use generated sample data (`scripts/screenshots/`), not real games.
+
+## What's new in 0.14.0
+
+- **Skill penta, recalculated:** each skill now starts at your rating and your games move it – no more jumps, honest ranges. New Lichess calibration for rapid and blitz, checked on players outside it: playing level within ±203 Elo from 30 games (before ±251), blitz ±221 (before ±274).
+- **A target, not a score:** the penta is drawn on an Elo axis with 1600 as a bold ring. The tinted area is what is missing, untouched paper is what is not measured yet, and the biggest gap carries the action colour – in the picture, the list and your focus card.
+- **Converting replaces positional play:** accuracy while you are clearly ahead separates levels below 1600 about three times better.
+- **Calmer to read:** names in the picture, numbers and ranges in a list sorted by gap; tap a skill and its explanation opens right there. The clock has its own card.
+- **Imports on every device:** each device loads your full history once, even if another device already marked it as done.
 
 ## What's new in 0.13.0
 
