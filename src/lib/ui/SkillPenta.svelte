@@ -54,6 +54,17 @@
 			: 0
 	);
 	const viaSafety = $derived(advice.some((a) => a.skill === chosen && a.viaSafety));
+
+	/** Vergleichsleiter: typische Werte von Lichess-Spielern je Stärke, dein Wert dazwischen eingereiht */
+	const LADDER = [2000, 1600, 1200, 800];
+	type Rung = { elo: number | null; value: number; you?: boolean };
+	function ladder(v: SkillValue): Rung[] {
+		const rungs: Rung[] = LADDER.map((elo) => ({ elo, value: valueAt(v.skill, elo, table) }));
+		if (v.elo === null || v.value === null) return rungs;
+		const i = rungs.findIndex((r) => (r.elo ?? 0) <= v.elo!);
+		rungs.splice(i < 0 ? rungs.length : i, 0, { elo: null, value: v.value, you: true });
+		return rungs;
+	}
 	const blunderPct = $derived(
 		chosen === 'opening' || chosen === 'endgame' ? Math.round((blunderShare[chosen] ?? 0) * 100) : 0
 	);
@@ -84,13 +95,26 @@
 		<h3>{t(`skills.name.${v.skill}`)}</h3>
 		<p class="d-what">{t(`skills.what.${v.skill}`)}</p>
 
+		<!-- die Rechnung in einfach: dein Wert neben dem typischen Wert von Spielern dieser Stärke -->
+		<div class="ladder" data-testid="skill-ladder">
+			<span class="l-head">{t(`skills.measure.${v.skill}`)}</span>
+			<ol>
+				{#each ladder(v) as r, i (i)}
+					<li class:you={r.you} class:goal={r.elo === GOAL}>
+						<span class="l-who"
+							>{r.you
+								? t('skills.ladderYou')
+								: t('skills.ladderAt', { elo: eloFor(r.elo!, chesscom) })}{#if r.elo === GOAL}<em
+									>{t('skills.ladderGoal')}</em
+								>{/if}</span
+						>
+						<b class="num">{fmt(v.skill, r.value)}</b>
+					</li>
+				{/each}
+			</ol>
+		</div>
+
 		{#if v.elo !== null && v.value !== null}
-			<p class="d-you">
-				<span>{t(`skills.unit.${v.skill}`, { v: fmt(v.skill, v.value) })}</span>
-				<span class="d-ref"
-					>{t('skills.atGoal', { v: fmt(v.skill, valueAt(v.skill, GOAL, table)) })}</span
-				>
-			</p>
 			<p class="d-elo">
 				{t('skills.eloRange', {
 					elo: eloFor(v.elo, chesscom),
@@ -122,6 +146,7 @@
 
 		<details class="more">
 			<summary>{t('skills.calcTitle')} <ChevronDown size={16} /></summary>
+			<p>{t('skills.calcSimple')}</p>
 			<p>{t(`skills.calc.${v.skill}`)}</p>
 			{#if v.games > 0}<p>
 					{t('skills.calcSample', {
@@ -143,7 +168,22 @@
 	</header>
 
 	<div class="body">
-		<SkillRadar {values} selected={chosen} lever={top?.skill ?? null} onSelect={pick} />
+		<div class="pic">
+			<SkillRadar {values} selected={chosen} lever={top?.skill ?? null} onSelect={pick} />
+			<!-- was die Formen und Farben bedeuten – erst auf Wunsch -->
+			<details class="read" data-testid="penta-read">
+				<summary>{t('skills.readTitle')} <ChevronDown size={16} /></summary>
+				<ul>
+					<li><i class="k k-num">1350</i>{t('skills.read.number')}</li>
+					<li><i class="k k-ring"></i>{t('skills.read.ring')}</li>
+					<li><i class="k k-you"></i>{t('skills.read.you')}</li>
+					<li><i class="k k-gap"></i>{t('skills.read.gap')}</li>
+					<li><i class="k k-hot"></i>{t('skills.read.hot')}</li>
+					<li><i class="k k-open"></i>{t('skills.read.open')}</li>
+				</ul>
+				<p>{t('skills.read.tap')}</p>
+			</details>
+		</div>
 
 		<div class="side">
 			{#if top && topCta}
@@ -258,6 +298,179 @@
 		color: var(--tile-text-2, var(--text-2));
 	}
 
+	.pic {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.read {
+		align-self: stretch;
+		font-size: 0.88rem;
+		color: var(--tile-text-2, var(--text-2));
+	}
+
+	.read summary {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3rem;
+		min-height: 44px;
+		list-style: none;
+		cursor: pointer;
+		font-weight: 600;
+	}
+
+	.read summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.read[open] summary :global(svg) {
+		transform: rotate(180deg);
+	}
+
+	.read ul {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0 0 0.5rem;
+		padding: 0.8rem 0.9rem;
+		list-style: none;
+		border-radius: 14px;
+		background: color-mix(in srgb, var(--surface) 72%, transparent);
+		color: var(--tile-text, var(--text));
+	}
+
+	.read li {
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+		line-height: 1.35;
+	}
+
+	.read > p {
+		text-align: center;
+	}
+
+	/* Mini-Muster wie im Bild */
+	.k {
+		flex: none;
+		display: inline-grid;
+		place-items: center;
+		width: 34px;
+		height: 18px;
+		font-style: normal;
+	}
+
+	.k-num {
+		font-family: var(--font-num);
+		font-size: 0.82rem;
+		font-weight: 650;
+	}
+
+	.k-ring {
+		border: 2px solid var(--tile-text, var(--text));
+		border-radius: 4px;
+	}
+
+	.k-you {
+		border-radius: 4px;
+		background: color-mix(
+			in srgb,
+			var(--tone-ink, var(--c-coach)) 30%,
+			var(--tone-bg, var(--surface))
+		);
+		border: 2px solid var(--tone-ink, var(--c-coach));
+	}
+
+	.k-gap {
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--accent) 20%, transparent);
+	}
+
+	.k-hot::before,
+	.k-open::before {
+		content: '';
+		width: 11px;
+		height: 11px;
+		border-radius: 50%;
+	}
+
+	.k-hot::before {
+		background: var(--accent);
+	}
+
+	.k-open::before {
+		border: 1.5px solid var(--tone-ink, var(--c-coach));
+	}
+
+	/* Vergleichsleiter */
+	.ladder {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+
+	.l-head {
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: var(--text-2);
+	}
+
+	.ladder ol {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-radius: 12px;
+		background: var(--surface-2);
+		overflow: hidden;
+	}
+
+	.ladder li {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.4rem 0.8rem;
+		font-size: 0.92rem;
+		color: var(--text-2);
+	}
+
+	.ladder li + li {
+		border-top: 1px solid var(--line);
+	}
+
+	.ladder li b {
+		font-family: var(--font-num);
+		font-weight: 600;
+		color: var(--text);
+	}
+
+	.ladder li.goal {
+		color: var(--text);
+		font-weight: 600;
+	}
+
+	.ladder em {
+		margin-left: 0.45rem;
+		font-style: normal;
+		font-size: 0.78rem;
+		font-weight: 600;
+	}
+
+	/* deine Zeile: in der Aktionsfarbe, damit sie zwischen den Stufen sofort auffällt */
+	.ladder li.you {
+		background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+		color: var(--accent-strong);
+		font-weight: 650;
+	}
+
+	.ladder li.you b {
+		color: var(--accent-strong);
+		font-size: 1.05rem;
+	}
+
 	.side {
 		display: flex;
 		flex-direction: column;
@@ -288,21 +501,7 @@
 		color: var(--text-2);
 	}
 
-	.d-you {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0.2rem 0.8rem;
-		font-family: var(--font-num);
-		font-size: 1.15rem;
-		font-weight: 650;
-	}
 
-	.d-ref {
-		font-size: 0.88rem;
-		font-weight: 500;
-		color: var(--text-2);
-	}
 
 	.d-elo {
 		font-size: 0.9rem;

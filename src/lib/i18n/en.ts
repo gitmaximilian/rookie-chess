@@ -1440,6 +1440,28 @@ export const en = {
 		rating: (p: P) => `Rating ${p.elo}`,
 		fewCorners:
 			'Too few analysed games for a full picture yet – every analysed game fills the corners.',
+		readTitle: 'What does the picture mean?',
+		read: {
+			number: 'Your strength in this skill, in Elo – how Lichess players at that rating play it',
+			ring: 'The ring is the goal: 1600',
+			you: 'Your shape: the further out, the stronger',
+			gap: 'Tinted: what is still missing to 1600',
+			hot: 'Red corner: your biggest gap – the card below says what to train',
+			tap: 'Tap a corner for its numbers.',
+			open: 'Hollow corner: not enough analysed games yet'
+		},
+		ladderYou: 'You',
+		ladderAt: (p: P) => `Players at ${p.elo}`,
+		ladderGoal: 'goal',
+		measure: {
+			safety: 'Blunders per 30 moves (fewer is better)',
+			tactics: 'Opponent mistakes punished right away, in %',
+			opening: 'Accuracy in the opening, in %',
+			conversion: 'Accuracy while you are ahead, in %',
+			endgame: 'Accuracy in the endgame, in %'
+		},
+		calcSimple:
+			'Simply put: Rookie compares your value with Lichess players of every strength (the list above). Where your value fits in is your Elo for this skill. With only a few games the estimate stays closer to your rating – the more games, the more your own value counts.',
 		gapLabel: 'Your biggest gap to 1600',
 		open: 'not enough data yet',
 		needGames: (p: P) =>

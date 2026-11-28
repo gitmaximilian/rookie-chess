@@ -1503,6 +1503,29 @@ export const de: Shape<typeof en> = {
 		rating: (p: P) => `Wertung ${p.elo}`,
 		fewCorners:
 			'Noch zu wenige analysierte Partien für ein ganzes Bild – jede analysierte Partie füllt die Ecken.',
+		readTitle: 'Was bedeutet das Bild?',
+		read: {
+			number:
+				'Deine Stärke in dieser Fähigkeit, in Elo – so spielen sie Lichess-Spieler dieser Wertung',
+			ring: 'Der Ring ist das Ziel: 1600',
+			you: 'Deine Form: je weiter außen, desto stärker',
+			gap: 'Getönt: was bis 1600 noch fehlt',
+			hot: 'Rote Ecke: deine größte Lücke – die Karte darunter sagt, was du übst',
+			tap: 'Tippe eine Ecke an für ihre Zahlen.',
+			open: 'Hohle Ecke: noch zu wenige analysierte Partien'
+		},
+		ladderYou: 'Du',
+		ladderAt: (p: P) => `Spieler um ${p.elo}`,
+		ladderGoal: 'Ziel',
+		measure: {
+			safety: 'Patzer je 30 Züge (weniger ist besser)',
+			tactics: 'Sofort bestrafte Gegnerfehler, in %',
+			opening: 'Genauigkeit in der Eröffnung, in %',
+			conversion: 'Genauigkeit, wenn du vorn liegst, in %',
+			endgame: 'Genauigkeit im Endspiel, in %'
+		},
+		calcSimple:
+			'Einfach gesagt: Rookie vergleicht deinen Wert mit Lichess-Spielern jeder Stärke (die Liste oben). Wo sich dein Wert einreiht, ist deine Elo in dieser Fähigkeit. Mit wenigen Partien bleibt die Schätzung näher an deiner Wertung – je mehr Partien, desto mehr zählt dein eigener Wert.',
 		gapLabel: 'Deine größte Lücke zu 1600',
 		open: 'noch zu wenige Daten',
 		needGames: (p: P) =>

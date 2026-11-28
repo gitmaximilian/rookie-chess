@@ -64,6 +64,13 @@ test('Skill-Penta: Ecke antippen zeigt Messung, Vergleich und Training', async (
 	await expect(detail.getByRole('heading', { name: 'Endgame' })).toBeVisible();
 	await expect(detail).toContainText('Rookie shows this value');
 	await expect(detail.getByRole('link', { name: 'Practise endgames' })).toBeVisible();
+	// Vergleich mit Spielern je Stärke statt nackter Zahl
+	await expect(detail.getByTestId('skill-ladder')).toContainText('Players at 1600');
+	// was das Bild bedeutet, erst auf Wunsch
+	const read = page.getByTestId('penta-read');
+	await expect(read.getByText(/The ring is the goal/)).toBeHidden();
+	await read.getByText('What does the picture mean?').click();
+	await expect(read.getByText(/The ring is the goal/)).toBeVisible();
 	// Erklärungen erst auf Wunsch (keine Textwand)
 	// was die Ecke bedeutet, steht sichtbar; wie gerechnet wird, erst auf Wunsch
 	await expect(detail).toContainText('only a few pieces are left');

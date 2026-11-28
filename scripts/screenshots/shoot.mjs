@@ -157,6 +157,7 @@ for (const theme of themes) {
 					await page
 						.getByRole('button', { name: new RegExp(name) })
 						.or(page.getByRole('radio', { name: new RegExp(name) }))
+						.or(page.locator('summary', { hasText: new RegExp(name) }))
 						.first()
 						.click();
 					await page.waitForTimeout(900);
