@@ -2,7 +2,7 @@
 
 A chess trainer for beginners as a Progressive Web App for iPhone, iPad and Mac – completely free, offline-capable, no App Store, no account, no tracking. English and German.
 
-**Live:** https://rookie.maximilianauer.at · **Version:** 0.14.3
+**Live:** https://rookie.maximilianauer.at · **Version:** 0.14.4
 
 | Home                                                                                                                                                        | Coach                                                                                                                                                                                        | Play                                                                                                   | Game review                                                                                                                                   | Blunder check                                                                                            |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -17,6 +17,11 @@ A chess trainer for beginners as a Progressive Web App for iPhone, iPad and Mac 
 | <img src="docs/screenshots/desktop-analysis-light.png" width="420" alt="Game review on desktop in light mode: the best move marked on the board, the engine's top moves and a prompt to replay your mistakes"> | <img src="docs/screenshots/desktop-analysis-dark.png" width="420" alt="Game review on desktop in dark mode"> |
 
 Screenshots use generated sample data (`scripts/screenshots/`), not real games.
+
+## What's new in 0.14.4
+
+- **Every corner shows up sooner:** endgame from about 10 analysed games (before: often never – the Lichess curve was flat around 1300–1500, so there was nothing to measure), tactics from about 5. A number that still rests mostly on your rating gets a “≈” and never becomes your biggest gap.
+- **Smoother calibration:** flat steps in the Lichess tables now rise steadily; playing level stays as accurate (±202 Elo from 30 rapid games).
 
 ## What's new in 0.14.3
 

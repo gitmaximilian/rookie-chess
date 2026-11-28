@@ -79,6 +79,31 @@ function isotonic(xs, increasing) {
 	return increasing ? out : out.map((x) => -x);
 }
 
+/**
+ * Flache Stufen der monotonen Glättung (mehrere Bänder mit genau demselben Wert) sind ein Artefakt des
+ * Rauschens: Jede Stufe bekommt ihren Wert in der Mitte, dazwischen wird linear verbunden. So steigt jede
+ * Kurve stetig, und keine Wertung liegt auf einem Plateau, auf dem sich nichts messen ließe (28.11.2026:
+ * Endspiel 1300–1500 war flach, die Ecke blieb dort für immer leer).
+ */
+function deplateau(xs) {
+	const centers = [];
+	for (let i = 0; i < xs.length; ) {
+		let j = i;
+		while (j + 1 < xs.length && xs[j + 1] === xs[i]) j++;
+		centers.push({ at: (i + j) / 2, v: xs[i] });
+		i = j + 1;
+	}
+	if (centers.length < 2) return xs;
+	return xs.map((x, i) => {
+		if (i <= centers[0].at) return centers[0].v;
+		if (i >= centers.at(-1).at) return centers.at(-1).v;
+		const k = centers.findIndex((c) => c.at >= i);
+		const a = centers[k - 1];
+		const b = centers[k];
+		return a.v + ((i - a.at) / (b.at - a.at)) * (b.v - a.v);
+	});
+}
+
 let seed = 2811;
 const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 
@@ -87,7 +112,7 @@ const sd = {};
 const perGame = {};
 for (const k of KEYS) {
 	const raw = byBand.map((ps) => M[k].v(pool(ps)));
-	mean[k] = isotonic(raw, M[k].up !== false);
+	mean[k] = deplateau(isotonic(raw, M[k].up !== false));
 	perGame[k] = byBand.map((ps) => ps.reduce((a, p) => a + M[k].n(pool([p])), 0) / ps.length);
 	// Bootstrap: Stichproben von 15 Partien aus dem Band → Streuung je Einheit
 	sd[k] = byBand.map((ps) => {

@@ -115,6 +115,9 @@
 		</div>
 
 		{#if v.elo !== null && v.value !== null}
+			{#if v.uncertain}<p class="d-unsure" data-testid="skill-uncertain">
+					{t('skills.uncertain')}
+				</p>{/if}
 			<p class="d-elo">
 				{t('skills.eloRange', {
 					elo: eloFor(v.elo, chesscom),
@@ -179,6 +182,7 @@
 					<li><i class="k k-you"></i>{t('skills.read.you')}</li>
 					<li><i class="k k-gap"></i>{t('skills.read.gap')}</li>
 					<li><i class="k k-hot"></i>{t('skills.read.hot')}</li>
+					<li><i class="k k-num unsure">≈</i>{t('skills.read.unsure')}</li>
 					<li><i class="k k-open"></i>{t('skills.read.open')}</li>
 				</ul>
 				<p>{t('skills.read.tap')}</p>
@@ -501,11 +505,20 @@
 		color: var(--text-2);
 	}
 
-
-
 	.d-elo {
 		font-size: 0.9rem;
 		color: var(--text-2);
+	}
+
+	.d-unsure {
+		font-size: 0.88rem;
+		line-height: 1.4;
+		color: var(--text-2);
+	}
+
+	.k-num.unsure {
+		font-weight: 500;
+		color: var(--tile-text-2, var(--text-2));
 	}
 
 	.d-need {

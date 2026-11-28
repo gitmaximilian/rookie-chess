@@ -5,11 +5,9 @@ import {
 	adviceFor,
 	collectSkills,
 	collectSkillsAdaptive,
-	MIN_SAMPLE,
 	mostlyBlunders,
 	MEAN_COUNT,
 	overallLevel,
-	samplesNeeded,
 	sdAt,
 	shareAt,
 	skillEstimate,
@@ -80,10 +78,26 @@ describe('Skill-Penta: Eichung', () => {
 		expect(sdAt('safety', 100)).toBe(SKILL_TABLE[0].sd.safety);
 	});
 
-	it('gezeigt wird ab einem Fünftel eigener Messung – wo die Lichess-Werte flach sind, erst spät', () => {
-		expect(samplesNeeded('safety', 1000)).toBeLessThan(MIN_SAMPLE.safety * 3);
-		// Endspiel 1300–1500 flach: dort trennt es die Niveaus kaum
-		expect(samplesNeeded('endgame', 1400)).toBeGreaterThan(samplesNeeded('endgame', 800));
+	it('keine flachen Stufen mehr: jede Ecke steigt zwischen den Bändern', () => {
+		for (const k of ['tactics', 'opening', 'conversion', 'endgame'] as const)
+			for (let i = 2; i < SKILL_TABLE.length - 2; i++)
+				expect(SKILL_TABLE[i][k]).toBeGreaterThan(SKILL_TABLE[i - 1][k]);
+	});
+
+	it('Endspiel um 1450: ab 30 Zügen gezeigt, mit wenig Daten als unsicher markiert', () => {
+		const few = skillMirror(
+			rawAt(1450, { endgame: sample(valueAt('endgame', 1450), 40) }),
+			SKILL_TABLE,
+			1450
+		);
+		const eg = few.find((x) => x.skill === 'endgame')!;
+		expect(eg.elo).not.toBeNull();
+		expect(eg.uncertain).toBe(true);
+		// unsichere Ecken sind nie der Hebel
+		const raw = rawAt(1450, { endgame: sample(valueAt('endgame', 600), 40) });
+		expect(
+			adviceFor(skillMirror(raw, SKILL_TABLE, 1450), raw).some((a) => a.skill === 'endgame')
+		).toBe(false);
 	});
 
 	it('unter 1300 erklären Sicherheit und Taktik den größten Teil des Abstands zum nächsten Band', () => {

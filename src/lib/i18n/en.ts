@@ -1448,8 +1448,11 @@ export const en = {
 			gap: 'Tinted: what is still missing to 1600',
 			hot: 'Red corner: your biggest gap – the card below says what to train',
 			tap: 'Tap a corner for its numbers.',
+			unsure: '≈ before the number: still uncertain – based mostly on your rating so far',
 			open: 'Hollow corner: not enough analysed games yet'
 		},
+		uncertain:
+			'Still uncertain: so far this number rests mostly on your rating. Every analysed game makes it more precise.',
 		ladderYou: 'You',
 		ladderAt: (p: P) => `Players at ${p.elo}`,
 		ladderGoal: 'goal',

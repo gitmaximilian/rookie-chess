@@ -78,7 +78,7 @@ export const SKILL_TABLE: SkillTable = [
 		tactics: 47.6,
 		opening: 73.7,
 		conversion: 64.8,
-		endgame: 74.1,
+		endgame: 69,
 		sd: { safety: 17.81, tactics: 47.84, opening: 43.62, conversion: 88.88, endgame: 71.43 },
 		lpm: { safety: 3.445, tactics: 14.196, opening: 3.03, conversion: 2.035, endgame: 2.25 }
 	},
@@ -88,7 +88,7 @@ export const SKILL_TABLE: SkillTable = [
 		tactics: 50.4,
 		opening: 78.8,
 		conversion: 70.4,
-		endgame: 74.1,
+		endgame: 75,
 		sd: { safety: 16.35, tactics: 56, opening: 42.25, conversion: 84.42, endgame: 62.47 },
 		lpm: { safety: 2.825, tactics: 13.402, opening: 2.545, conversion: 1.91, endgame: 2.25 }
 	},
@@ -98,7 +98,7 @@ export const SKILL_TABLE: SkillTable = [
 		tactics: 53.9,
 		opening: 82.4,
 		conversion: 73,
-		endgame: 77.6,
+		endgame: 76.7,
 		sd: { safety: 12.83, tactics: 56.95, opening: 32.71, conversion: 73.44, endgame: 59.47 },
 		lpm: { safety: 2.34, tactics: 10.509, opening: 2.282, conversion: 1.91, endgame: 2.25 }
 	},
@@ -108,7 +108,7 @@ export const SKILL_TABLE: SkillTable = [
 		tactics: 55.8,
 		opening: 85.1,
 		conversion: 78.5,
-		endgame: 77.6,
+		endgame: 78.2,
 		sd: { safety: 12.18, tactics: 52.4, opening: 33.75, conversion: 69.45, endgame: 56.76 },
 		lpm: { safety: 1.835, tactics: 9.816, opening: 2.069, conversion: 1.847, endgame: 2.25 }
 	},
@@ -135,9 +135,9 @@ export const SKILL_TABLE: SkillTable = [
 	{
 		r: 2091,
 		safety: 1.62,
-		tactics: 65,
+		tactics: 63.7,
 		opening: 90.6,
-		conversion: 81.8,
+		conversion: 81.3,
 		endgame: 86.8,
 		sd: { safety: 9.03, tactics: 55.48, opening: 22.05, conversion: 57.02, endgame: 63.48 },
 		lpm: { safety: 1.178, tactics: 7.109, opening: 1.643, conversion: 1.756, endgame: 1.451 }
@@ -145,9 +145,9 @@ export const SKILL_TABLE: SkillTable = [
 	{
 		r: 2279,
 		safety: 1.53,
-		tactics: 65,
+		tactics: 66,
 		opening: 92.8,
-		conversion: 81.8,
+		conversion: 83.5,
 		endgame: 87,
 		sd: { safety: 9.46, tactics: 46.94, opening: 19.49, conversion: 61, endgame: 50.52 },
 		lpm: { safety: 1.045, tactics: 7.109, opening: 1.384, conversion: 1.756, endgame: 1.417 }
@@ -207,15 +207,16 @@ export const tauOf = (table: SkillTable) => META.get(table)?.tau ?? TAU;
 export const hiddenOf = (table: SkillTable): Skill[] => META.get(table)?.hidden ?? [];
 
 /**
- * Richtwerte um 1200 (Rapid), ab wann eine Ecke gezeigt wird – für das erweiterte Fenster. Gezeigt wird
- * nach samplesNeeded am eigenen Niveau (penta-holdout.mjs, 28.11.2026).
+ * Ab diesen Mengen wird eine Ecke gezeigt (28.11.2026). Wie sicher die Zahl ist, zeigt der Bereich; trägt die
+ * eigene Messung weniger als ein Fünftel der Schätzung, steht „≈“ davor. Vorher galt die Fünftel-Regel als
+ * Schwelle – auf flachen Stellen der Lichess-Kurve (Endspiel um 1400) blieb die Ecke dadurch für immer leer.
  */
 export const MIN_SAMPLE: Record<Skill, number> = {
 	safety: 50, // Züge in offener Stellung (≈ 2 Partien)
-	tactics: 45, // Fehler des Gegners (≈ 10 Partien)
+	tactics: 20, // Fehler des Gegners (≈ 5 Partien)
 	opening: 25, // Eröffnungszüge (≈ 3 Partien)
-	conversion: 35, // Züge im Vorteil (≈ 4 Partien)
-	endgame: 185 // Endspielzüge (≈ 60 Partien – um 1200 trennt das Endspiel die Niveaus kaum)
+	conversion: 30, // Züge im Vorteil (≈ 4 Partien)
+	endgame: 30 // Endspielzüge (≈ 10 Partien)
 };
 
 /** ab diesem Anteil der verlorenen Gewinnchance durch Patzer ist eine Phase vor allem ein Sicherheitsproblem */
@@ -224,7 +225,7 @@ export const BLUNDER_SHARE = 0.5;
 /** so viele jüngste analysierte Partien fließen ein */
 export const WINDOW = 30;
 /** Reicht das für eine Ecke nicht (Endspiel um 1000: ~3 Züge je Partie), nimmt sie ältere Partien dazu */
-export const WINDOW_MAX = 100;
+export const WINDOW_MAX = 150;
 
 // ───────── Rohdaten aus eigenen Partien ─────────
 
@@ -561,18 +562,6 @@ export function levelEstimate(raw: SkillRaw, table = SKILL_TABLE): Estimate | nu
 	);
 }
 
-/**
- * Ab wie vielen Einheiten trägt die eigene Messung ein Fünftel der Schätzung (Streuung ≤ 0,9 × TAU)?
- * Hängt am Niveau: Wo die Lichess-Werte flach sind (Endspiel 1100–1500), braucht es sehr viele Züge.
- */
-export function samplesNeeded(skill: Skill, elo: number, table = SKILL_TABLE): number {
-	const slope = Math.abs(slopeAt(skill, elo, table));
-	if (slope < 1e-9) return Infinity;
-	return Math.ceil(
-		((0.2346 / tauOf(table)[skill] ** 2) * sdAt(skill, elo, table) ** 2) / slope ** 2
-	);
-}
-
 export const scoreFor = (elo: number) =>
 	Math.max(0, Math.min(100, Math.round((elo / ELITE) * 100)));
 const r25 = (x: number) => Math.round(x / 25) * 25;
@@ -598,6 +587,8 @@ export interface SkillValue {
 	prior: number;
 	/** in diesem Tempo nicht aussagekräftig */
 	hidden?: boolean;
+	/** gezeigt, aber noch unsicher (die Schätzung stützt sich vor allem auf deine Wertung) */
+	uncertain?: boolean;
 }
 
 /**
@@ -616,8 +607,8 @@ export function skillMirror(
 	return SKILLS.map((skill) => {
 		const s = raw[skill];
 		const games = raw.windowGames?.[skill] ?? raw.games;
-		// gezeigt, sobald deine Messung ein Fünftel der Schätzung trägt – gerechnet an deinem Niveau
-		const need = Math.min(99999, Math.max(LEVEL_MIN_N, samplesNeeded(skill, center, table)));
+		// gezeigt ab einer kleinen festen Menge; wie sicher die Zahl ist, sagt der Bereich (und „≈“)
+		const need = MIN_SAMPLE[skill];
 		const missing = Math.max(0, need - s.n);
 		const perGame = s.n > 0 && games > 0 ? s.n / games : meanCountOf(table)[skill];
 		const missingGames = missing ? Math.max(1, Math.ceil(missing / Math.max(0.5, perGame))) : 0;
@@ -635,7 +626,14 @@ export function skillMirror(
 		if (s.value === null || missing > 0 || !table.length || hidden)
 			return { ...base, elo: null, low: null, high: null, ...(hidden ? { hidden: true } : {}) };
 		const e = skillEstimate(skill, s.value, s.n, { mean: center, sd: tau[skill] }, table);
-		return { ...base, elo: r25(e.mean), low: r25(e.low), high: r25(e.high) };
+		return {
+			...base,
+			elo: r25(e.mean),
+			low: r25(e.low),
+			high: r25(e.high),
+			// noch unsicher: die eigene Messung trägt weniger als ein Fünftel der Schätzung
+			...(e.sd > 0.9 * tau[skill] ? { uncertain: true } : {})
+		};
 	});
 }
 
@@ -696,22 +694,25 @@ export function adviceFor(values: SkillValue[], raw: SkillRaw, table = SKILL_TAB
 	const base = levelEstimate(raw, table);
 	if (!base) return [];
 	const goal = base.mean < GOAL ? GOAL : r25(base.mean + 200);
-	return values
-		.filter((v) => v.elo !== null && v.value !== null && !v.hidden)
-		.map((v) => {
-			const shift =
-				v.elo! < goal ? valueAt(v.skill, goal, table) - valueAt(v.skill, v.elo!, table) : 0;
-			const moved = { ...raw, [v.skill]: { ...raw[v.skill], value: v.value! + shift } };
-			const after = shift ? (levelEstimate(moved, table)?.mean ?? base.mean) : base.mean;
-			return {
-				skill: v.skill,
-				target: goal,
-				targetValue: valueAt(v.skill, goal, table),
-				gain: Math.max(0, r25(after - base.mean)),
-				viaSafety: mostlyBlunders(v.skill, raw)
-			};
-		})
-		.sort((a, b) => b.gain - a.gain || SKILLS.indexOf(a.skill) - SKILLS.indexOf(b.skill));
+	return (
+		values
+			// nur sichere Ecken: eine Lücke, die vor allem auf der Wertung beruht, wäre ein Zufallstreffer
+			.filter((v) => v.elo !== null && v.value !== null && !v.hidden && !v.uncertain)
+			.map((v) => {
+				const shift =
+					v.elo! < goal ? valueAt(v.skill, goal, table) - valueAt(v.skill, v.elo!, table) : 0;
+				const moved = { ...raw, [v.skill]: { ...raw[v.skill], value: v.value! + shift } };
+				const after = shift ? (levelEstimate(moved, table)?.mean ?? base.mean) : base.mean;
+				return {
+					skill: v.skill,
+					target: goal,
+					targetValue: valueAt(v.skill, goal, table),
+					gain: Math.max(0, r25(after - base.mean)),
+					viaSafety: mostlyBlunders(v.skill, raw)
+				};
+			})
+			.sort((a, b) => b.gain - a.gain || SKILLS.indexOf(a.skill) - SKILLS.indexOf(b.skill))
+	);
 }
 
 /** Spielniveau aus den eigenen Partien – für die Spielstärke (lib/training/strength.ts) */

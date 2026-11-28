@@ -1512,8 +1512,11 @@ export const de: Shape<typeof en> = {
 			gap: 'Getönt: was bis 1600 noch fehlt',
 			hot: 'Rote Ecke: deine größte Lücke – die Karte darunter sagt, was du übst',
 			tap: 'Tippe eine Ecke an für ihre Zahlen.',
+			unsure: '≈ vor der Zahl: noch unsicher – stützt sich bisher vor allem auf deine Wertung',
 			open: 'Hohle Ecke: noch zu wenige analysierte Partien'
 		},
+		uncertain:
+			'Noch unsicher: Die Zahl stützt sich bisher vor allem auf deine Wertung. Jede analysierte Partie macht sie genauer.',
 		ladderYou: 'Du',
 		ladderAt: (p: P) => `Spieler um ${p.elo}`,
 		ladderGoal: 'Ziel',

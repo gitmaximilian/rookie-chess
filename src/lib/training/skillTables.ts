@@ -26,13 +26,13 @@ export const BLITZ_TABLE: SkillTable = registerCalibration(
 			tactics: 47.8,
 			opening: 72.4,
 			conversion: 62.4,
-			endgame: 65.8,
+			endgame: 68.6,
 			sd: { safety: 19.69, tactics: 52.93, opening: 43.9, conversion: 87.33, endgame: 89.56 },
 			lpm: { safety: 3.279, tactics: 15.648, opening: 3.056, conversion: 2.273, endgame: 2.178 }
 		},
 		{
 			r: 909,
-			safety: 3.66,
+			safety: 4.04,
 			tactics: 48.6,
 			opening: 78.3,
 			conversion: 68.6,
@@ -42,11 +42,11 @@ export const BLITZ_TABLE: SkillTable = registerCalibration(
 		},
 		{
 			r: 1104,
-			safety: 3.66,
+			safety: 3.51,
 			tactics: 50.9,
 			opening: 82,
 			conversion: 69.4,
-			endgame: 77.5,
+			endgame: 76.4,
 			sd: { safety: 12.73, tactics: 56.07, opening: 38.53, conversion: 77.01, endgame: 67.03 },
 			lpm: { safety: 2.505, tactics: 12.67, opening: 2.428, conversion: 2.07, endgame: 2.086 }
 		},
@@ -56,14 +56,14 @@ export const BLITZ_TABLE: SkillTable = registerCalibration(
 			tactics: 56.2,
 			opening: 82.4,
 			conversion: 73.1,
-			endgame: 77.5,
+			endgame: 78.2,
 			sd: { safety: 13.43, tactics: 49.91, opening: 34.03, conversion: 81.37, endgame: 74.09 },
 			lpm: { safety: 2.305, tactics: 11.872, opening: 2.428, conversion: 1.859, endgame: 2.086 }
 		},
 		{
 			r: 1499,
 			safety: 2.98,
-			tactics: 57,
+			tactics: 56.7,
 			opening: 85.4,
 			conversion: 74.3,
 			endgame: 79.5,
@@ -73,7 +73,7 @@ export const BLITZ_TABLE: SkillTable = registerCalibration(
 		{
 			r: 1698,
 			safety: 2.69,
-			tactics: 57,
+			tactics: 57.1,
 			opening: 86.5,
 			conversion: 78,
 			endgame: 79.8,
@@ -113,7 +113,7 @@ export const BLITZ_TABLE: SkillTable = registerCalibration(
 		{
 			r: 2482,
 			safety: 1.37,
-			tactics: 62.7,
+			tactics: 62.3,
 			opening: 93.9,
 			conversion: 83.9,
 			endgame: 86.6,

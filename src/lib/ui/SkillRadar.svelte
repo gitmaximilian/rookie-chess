@@ -154,7 +154,9 @@
 					>{t(`skills.name.${v.skill}`)}</text
 				>
 				{#if known(v)}
-					<text x={l.x} y={l.y + 12} text-anchor={l.anchor} class="val">{v.elo}</text>
+					<text x={l.x} y={l.y + 12} text-anchor={l.anchor} class="val" class:unsure={v.uncertain}
+						>{v.uncertain ? '≈' : ''}{v.elo}</text
+					>
 				{:else}
 					<text x={l.x} y={l.y + 9} text-anchor={l.anchor} class="need"
 						>{v.hidden ? '–' : t('skills.needGames', { n: v.missingGames ?? 1 })}</text
@@ -301,6 +303,12 @@
 		fill: var(--tile-text, var(--text));
 		font-variant-numeric: tabular-nums;
 		letter-spacing: -0.02em;
+	}
+
+	/* noch unsicher: leiser, mit „≈“ */
+	.val.unsure {
+		font-weight: 500;
+		fill: var(--tile-text-2, var(--text-2));
 	}
 
 	.hot .val {

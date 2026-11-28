@@ -33,7 +33,7 @@ describe('Eichung je Tempo', () => {
 		const fake = {
 			...raw,
 			games: 20,
-			safety: { value: 3, n: 600 },
+			safety: { value: 4, n: 600 },
 			tactics: { value: 50, n: 80 },
 			opening: { value: 82, n: 200 }
 		};
