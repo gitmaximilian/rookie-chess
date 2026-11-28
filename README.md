@@ -2,7 +2,7 @@
 
 A chess trainer for beginners as a Progressive Web App for iPhone, iPad and Mac – completely free, offline-capable, no App Store, no account, no tracking. English and German.
 
-**Live:** https://rookie.maximilianauer.at · **Version:** 0.14.4
+**Live:** https://rookie.maximilianauer.at · **Version:** 0.14.5
 
 | Home                                                                                                                                                        | Coach                                                                                                                                                                                        | Play                                                                                                   | Game review                                                                                                                                   | Blunder check                                                                                            |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -17,6 +17,11 @@ A chess trainer for beginners as a Progressive Web App for iPhone, iPad and Mac 
 | <img src="docs/screenshots/desktop-analysis-light.png" width="420" alt="Game review on desktop in light mode: the best move marked on the board, the engine's top moves and a prompt to replay your mistakes"> | <img src="docs/screenshots/desktop-analysis-dark.png" width="420" alt="Game review on desktop in dark mode"> |
 
 Screenshots use generated sample data (`scripts/screenshots/`), not real games.
+
+## What's new in 0.14.5
+
+- **Your skill level next to your rating:** above the penta sit two numbers – your skill level from all five skills and your Lichess or Chess.com rating in the same time control – and how far apart they are.
+- **One consistent picture:** every corner now starts at your skill level from your own games; your rating is only there for comparison.
 
 ## What's new in 0.14.4
 

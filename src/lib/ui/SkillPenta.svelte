@@ -17,20 +17,26 @@
 	} from '#lib/training/skills.js';
 	import { GOAL } from '#lib/training/strength.js';
 	import { t } from '#lib/i18n/i18n.svelte.js';
-	import { eloFor } from '#lib/training/platforms.js';
+	import { eloFor, toChessCom } from '#lib/training/platforms.js';
 
 	let {
 		values,
 		advice,
-		rating = null,
+		ratingShown = null,
+		level = null,
+		speed = 'rapid',
 		blunderShare = { opening: null, endgame: null },
 		table = SKILL_TABLE,
 		chesscom = false
 	}: {
 		values: SkillValue[];
 		advice: Advice[];
-		/** deine Wertung in diesem Tempo (Lichess-Skala) – Ausgangspunkt jeder Ecke */
-		rating?: number | null;
+		/** deine Wertung, wie sie auf Lichess bzw. Chess.com steht */
+		ratingShown?: { value: number; source: 'lichess' | 'chesscom' } | null;
+		/** Skill-Level: das Niveau aus allen fünf Ecken zusammen (Lichess-Skala) */
+		level?: { elo: number } | null;
+		/** gewähltes Tempo (für die Beschriftung der Wertung) */
+		speed?: string;
 		/** Anteil der Patzer am Verlust in Eröffnung und Endspiel */
 		blunderShare?: { opening: number | null; endgame: number | null };
 		/** Eichung des gewählten Tempos (lib/training/skillTables.ts) */
@@ -40,6 +46,13 @@
 	} = $props();
 
 	let chosen = $state<Skill | null>(null);
+	/** Skill-Level auf der Skala deiner Plattform, damit beide Zahlen vergleichbar sind */
+	const levelShown = $derived(
+		level ? (ratingShown?.source === 'chesscom' ? toChessCom(level.elo) : level.elo) : null
+	);
+	const delta = $derived(
+		levelShown !== null && ratingShown ? levelShown - ratingShown.value : null
+	);
 
 	const fmt = (s: Skill, x: number) =>
 		s === 'safety'
@@ -158,7 +171,7 @@
 						min: v.need
 					})}
 				</p>{/if}
-			<p class="note">{t(rating ? 'skills.noteRating' : 'skills.noteLevel')}</p>
+			<p class="note">{t('skills.noteLevel')}</p>
 		</details>
 	</div>
 {/snippet}
@@ -166,9 +179,35 @@
 <section class="penta" data-testid="skill-penta">
 	<header class="ph">
 		<h2>{t('skills.title')}</h2>
-		{#if rating}<span class="rating">{t('skills.rating', { elo: eloFor(rating, chesscom) })}</span
-			>{/if}
 	</header>
+
+	<!-- zwei Zahlen nebeneinander: was deine Partien zeigen, und was deine Wertung sagt -->
+	{#if levelShown !== null || ratingShown}
+		<div class="compare" data-testid="penta-compare">
+			{#if levelShown !== null}
+				<div class="cell">
+					<span class="c-lbl">{t('skills.levelLabel')}</span>
+					<b class="num">{levelShown}</b>
+					<span class="c-sub"
+						>{delta === null || Math.abs(delta) < 25
+							? t('skills.levelSub')
+							: t(delta > 0 ? 'skills.levelAbove' : 'skills.levelBelow', {
+									n: Math.abs(delta)
+								})}</span
+					>
+				</div>
+			{/if}
+			{#if ratingShown}
+				<div class="cell">
+					<span class="c-lbl"
+						>{t(`skills.platform.${ratingShown.source}`)} {t(`skills.speed.${speed}`)}</span
+					>
+					<b class="num">{ratingShown.value}</b>
+					<span class="c-sub">{t('skills.ratingSub')}</span>
+				</div>
+			{/if}
+		</div>
+	{/if}
 
 	<div class="body">
 		<div class="pic">
@@ -238,13 +277,6 @@
 		font-size: 1.25rem;
 	}
 
-	.rating {
-		font-family: var(--font-num);
-		font-size: 0.85rem;
-		font-weight: 600;
-		color: var(--tile-text-2, var(--text-2));
-	}
-
 	.body {
 		display: flex;
 		flex-direction: column;
@@ -299,6 +331,40 @@
 		margin-bottom: 0.3rem;
 		font-size: 0.92rem;
 		line-height: 1.4;
+		color: var(--tile-text-2, var(--text-2));
+	}
+
+	.compare {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+		gap: 0.6rem;
+	}
+
+	.cell {
+		display: flex;
+		flex-direction: column;
+		gap: 0.1rem;
+		padding: 0.75rem 0.9rem;
+		border-radius: 16px;
+		background: color-mix(in srgb, var(--surface) 72%, transparent);
+	}
+
+	.c-lbl {
+		font-size: 0.8rem;
+		font-weight: 600;
+		color: var(--tile-text-2, var(--text-2));
+	}
+
+	.cell b {
+		font-family: var(--font-num);
+		font-size: 1.7rem;
+		font-weight: 600;
+		line-height: 1.1;
+		letter-spacing: -0.02em;
+	}
+
+	.c-sub {
+		font-size: 0.78rem;
 		color: var(--tile-text-2, var(--text-2));
 	}
 

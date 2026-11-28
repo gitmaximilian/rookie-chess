@@ -58,7 +58,6 @@
 	import { getPuzzleRating, isProvisional } from '#lib/training/rating.js';
 	import { currentStrength } from '#lib/training/planData.js';
 	import type { StrengthSource } from '#lib/training/strength.js';
-	import { fromChessCom } from '#lib/training/platforms.js';
 	import { MOTIF_THEME, pickFocus } from '#lib/training/focus.js';
 	import { getLinked, syncState, analyseBatch, pauseBackground } from '#lib/import/sync.svelte.js';
 	import { t } from '#lib/i18n/i18n.svelte.js';
@@ -101,8 +100,8 @@
 		skills: SkillValue[];
 		skillAdvice: SkillAdvice[];
 		skillOverall: { elo: number } | null;
-		/** deine Wertung im Penta-Tempo (Lichess-Skala) – Ausgangspunkt jeder Ecke */
-		skillRating: number | null;
+		/** deine Wertung so, wie sie auf der Plattform steht (für den Vergleich mit dem Skill-Level) */
+		skillRatingShown: { value: number; source: 'lichess' | 'chesscom' } | null;
 		skillBlunderShare: { opening: number | null; endgame: number | null };
 		accuracy: AccPoint[];
 		coverage: { done: number; total: number };
@@ -255,18 +254,13 @@
 		const skillRaw = collectSkillsAdaptive(pentaGames);
 		// jedes Tempo mit seiner eigenen Eichung (Blitz eigene Lichess-Tabelle)
 		const table = tableFor(pentaSpeed);
-		// Ausgangspunkt jeder Ecke: deine Wertung in diesem Tempo (die Reihe mit den meisten Partien)
+		// deine Wertung in diesem Tempo (die Reihe mit den meisten Partien) – zum Vergleich mit dem Skill-Level
 		const tempoSeries = stats.ratingSeries
 			.filter((x) => x.speed === pentaSpeed)
 			.sort((a, b) => b.points.length - a.points.length)[0];
 		const lastRating = tempoSeries?.points.at(-1)?.rating ?? null;
-		const skillRating =
-			lastRating === null
-				? null
-				: tempoSeries!.source === 'chesscom'
-					? fromChessCom(lastRating)
-					: lastRating;
-		const skills = skillMirror(skillRaw, table, skillRating);
+		// alle Ecken starten beim Skill-Level aus deinen Partien; die Wertung steht nur zum Vergleich daneben
+		const skills = skillMirror(skillRaw, table);
 		// Uhr: Tempo und Zeitverluste brauchen keine Analyse, Zeitnot-Patzer schon
 		const clockStats = [...pentaGames]
 			.sort((a, b) => b.date - a.date)
@@ -297,7 +291,8 @@
 			// Bullet: Zugqualität sagt die Wertung nicht voraus (Holdout schlechter als Raten) – kein Penta, kein Rat
 			skillAdvice: pentaSpeed === 'bullet' ? [] : adviceFor(skills, skillRaw, table),
 			skillOverall: pentaSpeed === 'bullet' ? null : overall,
-			skillRating,
+			skillRatingShown:
+				lastRating === null ? null : { value: Math.round(lastRating), source: tempoSeries!.source },
 			skillBlunderShare: skillRaw.blunderShare,
 			// Genauigkeit der letzten 20 analysierten Partien, älteste links
 			accuracy: sorted
@@ -509,7 +504,9 @@
 				<SkillPenta
 					values={d.skills}
 					advice={d.skillAdvice}
-					rating={d.skillRating}
+					ratingShown={d.skillRatingShown}
+					level={d.skillOverall}
+					speed={pentaSpeed}
 					blunderShare={d.skillBlunderShare}
 					table={tableFor(pentaSpeed)}
 					chesscom={d.historySource === 'chesscom'}

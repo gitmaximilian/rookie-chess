@@ -1529,6 +1529,12 @@ export const de: Shape<typeof en> = {
 		},
 		calcSimple:
 			'Einfach gesagt: Rookie vergleicht deinen Wert mit Lichess-Spielern jeder Stärke (die Liste oben). Wo sich dein Wert einreiht, ist deine Elo in dieser Fähigkeit. Mit wenigen Partien bleibt die Schätzung näher an deiner Wertung – je mehr Partien, desto mehr zählt dein eigener Wert.',
+		levelLabel: 'Dein Skill-Level',
+		levelSub: 'aus deinen Partien',
+		levelAbove: (p: P) => `${p.n} über deiner Wertung`,
+		levelBelow: (p: P) => `${p.n} unter deiner Wertung`,
+		ratingSub: 'deine Wertung',
+		platform: { lichess: 'Lichess', chesscom: 'Chess.com' },
 		gapLabel: 'Deine größte Lücke zu 1600',
 		open: 'noch zu wenige Daten',
 		needGames: (p: P) =>
@@ -1599,10 +1605,8 @@ export const de: Shape<typeof en> = {
 			conversion: 'Verwerten üben',
 			endgame: 'Endspiele üben'
 		},
-		noteRating:
-			'Jede Ecke startet bei deiner Wertung, deine Partien ziehen sie davon weg – je mehr Partien, desto weiter. Geeicht an Lichess-Partien (Rapid, Oktober 2025), geprüft an 49 weiteren Spielern. Ein Zusammenhang, keine Garantie.',
 		noteLevel:
-			'Ohne Wertung startet jede Ecke bei deinem Niveau aus allen fünf Fähigkeiten – geprüft an 49 weiteren Lichess-Spielern: aus 30 Partien etwa ±200 Elo genau. Ein Zusammenhang, keine Garantie.',
+			'Jede Ecke startet bei deinem Skill-Level aus allen fünf Fähigkeiten, ihre eigenen Züge ziehen sie davon weg – je mehr Partien, desto weiter. Geeicht an Lichess-Partien (Rapid und Blitz, Oktober 2025), geprüft an Spielern außerhalb der Eichung: Skill-Level aus 30 Partien im Mittel ±200 Elo genau. Ein Zusammenhang, keine Garantie.',
 		hiddenSpeed:
 			'In diesem Tempo nicht aussagekräftig: Geprüft an echten Spielern traf diese Ecke die Wertung schlechter als Raten. Sie zählt im Gesamtniveau mit.',
 		speeds: 'Tempo',

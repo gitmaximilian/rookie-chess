@@ -1465,6 +1465,12 @@ export const en = {
 		},
 		calcSimple:
 			'Simply put: Rookie compares your value with Lichess players of every strength (the list above). Where your value fits in is your Elo for this skill. With only a few games the estimate stays closer to your rating – the more games, the more your own value counts.',
+		levelLabel: 'Your skill level',
+		levelSub: 'from your games',
+		levelAbove: (p: P) => `${p.n} above your rating`,
+		levelBelow: (p: P) => `${p.n} below your rating`,
+		ratingSub: 'your rating',
+		platform: { lichess: 'Lichess', chesscom: 'Chess.com' },
 		gapLabel: 'Your biggest gap to 1600',
 		open: 'not enough data yet',
 		needGames: (p: P) =>
@@ -1533,10 +1539,8 @@ export const en = {
 			conversion: 'Practise converting',
 			endgame: 'Practise endgames'
 		},
-		noteRating:
-			'Each skill starts at your rating, and your games move it – the more games, the further. Calibrated on Lichess games (Rapid, October 2025) and checked on 49 other players. A relationship, not a guarantee.',
 		noteLevel:
-			'Without a rating, each skill starts at your level from all five skills – checked on 49 other Lichess players: about ±200 Elo from 30 games. A relationship, not a guarantee.',
+			'Each skill starts at your skill level from all five skills, and its own moves pull it away – the more games, the further. Calibrated on Lichess games (rapid and blitz, October 2025) and checked on players outside the calibration: skill level within ±200 Elo from 30 games. A relationship, not a guarantee.',
 		hiddenSpeed:
 			'Not meaningful in this time control: checked on real players, this corner predicted the rating worse than guessing. It still counts towards the overall level.',
 		speeds: 'Time control',
