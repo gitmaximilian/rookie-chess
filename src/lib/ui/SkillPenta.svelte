@@ -46,6 +46,7 @@
 			? x.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 			: String(Math.round(x));
 	const top = $derived(advice[0]?.gain ? advice[0] : null);
+	const topElo = $derived(top ? (values.find((x) => x.skill === top.skill)?.elo ?? null) : null);
 	const topCta = $derived<Skill | null>(top ? (top.viaSafety ? 'safety' : top.skill) : null);
 	const topPct = $derived(
 		top && (top.skill === 'opening' || top.skill === 'endgame')
@@ -142,11 +143,17 @@
 	</header>
 
 	<div class="body">
-		<div class="lead">
+		<SkillRadar {values} selected={chosen} lever={top?.skill ?? null} onSelect={pick} />
+
+		<div class="side">
 			{#if top && topCta}
-				<!-- die Antwort zuerst: eine Lücke, ein Satz, ein Knopf -->
+				<!-- die größte Lücke: eine Karte, ein Satz, ein Knopf -->
 				<div class="answer" data-testid="skill-answer">
-					<p class="a-name">{t('skills.answer', { name: t(`skills.name.${top.skill}`) })}</p>
+					<span class="a-lbl">{t('skills.gapLabel')}</span>
+					<p class="a-name">
+						{t(`skills.name.${top.skill}`)}
+						{#if topElo !== null}<b class="num">{topElo}</b>{/if}
+					</p>
 					<p class="a-why">
 						{#if top.viaSafety}
 							<span data-testid="skill-via-safety"
@@ -166,8 +173,6 @@
 			{/if}
 			{#if chosen}{@render detailCard(values.find((x) => x.skill === chosen)!)}{/if}
 		</div>
-
-		<SkillRadar {values} selected={chosen} lever={top?.skill ?? null} onSelect={pick} />
 	</div>
 </section>
 
@@ -185,11 +190,8 @@
 		gap: 1rem;
 	}
 
-	/* der Name tritt zurück: die Antwort darunter ist die Überschrift */
 	.ph h2 {
-		font-size: 0.95rem;
-		font-weight: 600;
-		color: var(--tile-text-2, var(--text-2));
+		font-size: 1.25rem;
 	}
 
 	.rating {
@@ -209,36 +211,54 @@
 	@media (min-width: 760px) {
 		.body {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			align-items: start;
+			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+			align-items: center;
 			gap: 2rem;
 			gap: 1.5rem;
 		}
 	}
 
+	/* die Lücken-Karte: Papier auf der Pastellkachel, Name groß, Elo in der Aktionsfarbe */
 	.answer {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 0.35rem;
+		gap: 0.3rem;
+		padding: 0.9rem 1rem;
+		border-radius: 18px;
+		background: color-mix(in srgb, var(--surface) 72%, transparent);
+	}
+
+	.a-lbl {
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: var(--tile-text-2, var(--text-2));
 	}
 
 	.a-name {
+		display: flex;
+		align-items: baseline;
+		gap: 0.6rem;
 		font-family: var(--font-display);
-		font-size: 1.35rem;
+		font-size: 1.3rem;
 		font-weight: 650;
 		line-height: 1.2;
-		letter-spacing: -0.01em;
+	}
+
+	.a-name b {
+		font-family: var(--font-num);
+		font-weight: 600;
+		color: var(--accent-strong);
 	}
 
 	.a-why {
-		margin-bottom: 0.25rem;
+		margin-bottom: 0.3rem;
 		font-size: 0.92rem;
 		line-height: 1.4;
 		color: var(--tile-text-2, var(--text-2));
 	}
 
-	.lead {
+	.side {
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;

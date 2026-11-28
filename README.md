@@ -2,7 +2,7 @@
 
 A chess trainer for beginners as a Progressive Web App for iPhone, iPad and Mac – completely free, offline-capable, no App Store, no account, no tracking. English and German.
 
-**Live:** https://rookie.maximilianauer.at · **Version:** 0.14.1
+**Live:** https://rookie.maximilianauer.at · **Version:** 0.14.2
 
 | Home                                                                                                                                                        | Coach                                                                                                                                                                                        | Play                                                                                                   | Game review                                                                                                                                   | Blunder check                                                                                            |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -17,6 +17,10 @@ A chess trainer for beginners as a Progressive Web App for iPhone, iPad and Mac 
 | <img src="docs/screenshots/desktop-analysis-light.png" width="420" alt="Game review on desktop in light mode: the best move marked on the board, the engine's top moves and a prompt to replay your mistakes"> | <img src="docs/screenshots/desktop-analysis-dark.png" width="420" alt="Game review on desktop in dark mode"> |
 
 Screenshots use generated sample data (`scripts/screenshots/`), not real games.
+
+## What's new in 0.14.2
+
+- **Penta, clean:** every skill shows its Elo right at its corner again, the 1600 ring shows the target, and one card below names your biggest gap with one button. Tap a corner for its numbers.
 
 ## What's new in 0.14.1
 

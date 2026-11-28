@@ -1503,7 +1503,7 @@ export const de: Shape<typeof en> = {
 		rating: (p: P) => `Wertung ${p.elo}`,
 		fewCorners:
 			'Noch zu wenige analysierte Partien für ein ganzes Bild – jede analysierte Partie füllt die Ecken.',
-		answer: (p: P) => `Größte Lücke: ${p.name}`,
+		gapLabel: 'Deine größte Lücke zu 1600',
 		open: 'noch zu wenige Daten',
 		needGames: (p: P) =>
 			Number(p.n) > 40

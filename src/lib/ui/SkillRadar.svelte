@@ -23,9 +23,9 @@
 	} = $props();
 
 	const W = 360;
-	const H = 290;
+	const H = 310;
 	const CX = W / 2;
-	const CY = 146;
+	const CY = 158;
 	const R = 112;
 	const MIN = 400;
 	const MAX = 2000;
@@ -79,12 +79,12 @@
 	);
 	const labels = $derived(
 		values.map((_, i) => {
-			const p = pt(i, R + 16);
+			const p = pt(i, R + 22);
 			const c = Math.cos(angle(i));
 			const s = Math.sin(angle(i));
 			return {
 				x: p.x,
-				y: p.y + (s > 0.5 ? 12 : s < -0.5 ? -4 : 4),
+				y: p.y + (s > 0.5 ? 10 : s < -0.5 ? -10 : 0),
 				anchor: Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end'
 			};
 		})
@@ -149,10 +149,17 @@
 					cy={p.y}
 					r={lever === v.skill ? 6.5 : 5}
 				/>
-				<!-- nur der Name: die Zahlen stehen in der Liste darunter -->
-				<text x={l.x} y={l.y} text-anchor={l.anchor} class="lbl" class:open={!known(v)}
+				<!-- an jeder Ecke: Name und deine Stärke in Elo (offen: was noch fehlt) -->
+				<text x={l.x} y={l.y - 8} text-anchor={l.anchor} class="lbl" class:open={!known(v)}
 					>{t(`skills.name.${v.skill}`)}</text
 				>
+				{#if known(v)}
+					<text x={l.x} y={l.y + 12} text-anchor={l.anchor} class="val">{v.elo}</text>
+				{:else}
+					<text x={l.x} y={l.y + 9} text-anchor={l.anchor} class="need"
+						>{v.hidden ? '–' : t('skills.needGames', { n: v.missingGames ?? 1 })}</text
+					>
+				{/if}
 			</g>
 		{/each}
 	</svg>
@@ -162,7 +169,7 @@
 	.radar {
 		margin: 0 auto;
 		width: 100%;
-		max-width: 320px;
+		max-width: 400px;
 	}
 
 	svg {
@@ -212,7 +219,7 @@
 	/* ein ruhiger Auftritt: die Form wächst einmal aus der Mitte */
 	.shape-g {
 		transform-box: view-box;
-		transform-origin: 180px 146px;
+		transform-origin: 180px 158px;
 		animation: grow 520ms var(--ease-out, ease-out) both;
 	}
 
@@ -282,9 +289,27 @@
 	}
 
 	.lbl {
-		font-size: 13.5px;
+		font-size: 12.5px;
 		font-weight: 650;
+		fill: var(--tile-text-2, var(--text-2));
+	}
+
+	.val {
+		font-family: var(--font-num);
+		font-size: 18px;
+		font-weight: 600;
 		fill: var(--tile-text, var(--text));
+		font-variant-numeric: tabular-nums;
+		letter-spacing: -0.02em;
+	}
+
+	.hot .val {
+		fill: var(--accent-strong);
+	}
+
+	.need {
+		font-size: 11.5px;
+		fill: var(--tile-text-2, var(--text-2));
 	}
 
 	.lbl.open {

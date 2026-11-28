@@ -1440,7 +1440,7 @@ export const en = {
 		rating: (p: P) => `Rating ${p.elo}`,
 		fewCorners:
 			'Too few analysed games for a full picture yet – every analysed game fills the corners.',
-		answer: (p: P) => `Biggest gap: ${p.name}`,
+		gapLabel: 'Your biggest gap to 1600',
 		open: 'not enough data yet',
 		needGames: (p: P) =>
 			Number(p.n) > 40 ? 'many more games' : `${p.n} more ${Number(p.n) === 1 ? 'game' : 'games'}`,
