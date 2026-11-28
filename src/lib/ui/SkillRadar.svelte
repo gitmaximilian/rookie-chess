@@ -1,59 +1,75 @@
 <script lang="ts">
 	/**
-	 * Skill-Penta (lib/training/skills.ts): fünf Fähigkeiten auf 0–100, 100 = Weltspitze.
-	 * Ecken sind antippbar (Auswahl über `selected`/`onSelect`); dazu Ringe für die Etappen bis 1600
-	 * und ein gestrichelter Ring für das eigene Gesamtniveau.
+	 * Skill-Penta als Zielscheibe (lib/training/skills.ts): Achsen in Elo von 400 (Mitte) bis 2000 (Rand),
+	 * der kräftige Ring ist das Ziel 1600. Getönt ist die Lücke zwischen dir und dem Ring; die Ecke mit dem
+	 * größten Hebel trägt die Aktionsfarbe. Der Balken auf jeder Speiche ist der 80-%-Bereich der Schätzung.
+	 * Ecken ohne genug Daten sind hohl und stehen dort, wo sie ohne Messung stünden (deine Wertung).
 	 */
-	import { scoreFor, type Skill, type SkillValue } from '#lib/training/skills.js';
+	import type { Skill, SkillValue } from '#lib/training/skills.js';
+	import { GOAL } from '#lib/training/strength.js';
 	import { t } from '#lib/i18n/i18n.svelte.js';
 
 	let {
 		values,
 		selected = null,
-		overall = null,
+		lever = null,
 		onSelect
 	}: {
 		values: SkillValue[];
 		selected?: Skill | null;
-		/** Gesamtniveau (Punkte 0–100) als gestrichelter Ring */
-		overall?: number | null;
+		/** Ecke mit dem größten Hebel (Aktionsfarbe) */
+		lever?: Skill | null;
 		onSelect?: (s: Skill) => void;
 	} = $props();
 
-	const W = 380;
-	const H = 300;
+	const W = 360;
+	const H = 290;
 	const CX = W / 2;
-	const CY = 152;
-	const R = 96;
+	const CY = 146;
+	const R = 112;
+	const MIN = 400;
+	const MAX = 2000;
 	const n = $derived(values.length);
 
 	const angle = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+	const rOf = (elo: number) => (R * Math.max(0, Math.min(MAX, elo) - MIN)) / (MAX - MIN);
 	const pt = (i: number, r: number) => ({
 		x: CX + Math.cos(angle(i)) * r,
 		y: CY + Math.sin(angle(i)) * r
 	});
-	const ring = (f: number) =>
-		Array.from({ length: n }, (_, i) => pt(i, R * f))
+	const poly = (r: number) =>
+		Array.from({ length: n }, (_, i) => pt(i, r))
 			.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
 			.join(' ');
 
-	/** Etappen-Ringe: 1000, 1600 (Ziel der App), 2800 = außen */
-	const MILESTONE_RINGS = [scoreFor(1000) / 100, scoreFor(1600) / 100];
-
-	const points = $derived(values.map((v, i) => pt(i, (R * (v.score ?? 0)) / 100)));
-	const shape = $derived(points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
-
-	const labels = $derived(
-		values.map((_, i) => {
-			const p = pt(i, R + 24);
-			const c = Math.cos(angle(i));
-			return { ...p, anchor: Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end' };
+	const known = (v: SkillValue) => v.elo !== null;
+	const corners = $derived(values.map((v, i) => pt(i, rOf(known(v) ? v.elo! : v.prior))));
+	const shape = $derived(corners.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+	/** Kanten: gestrichelt, wenn eine Ecke noch geschätzt ist */
+	const edges = $derived(
+		corners.map((p, i) => {
+			const q = corners[(i + 1) % n];
+			return { p, q, dashed: !known(values[i]) || !known(values[(i + 1) % n]) };
 		})
 	);
-
-	function pick(s: Skill) {
-		onSelect?.(s);
-	}
+	const labels = $derived(
+		values.map((_, i) => {
+			const p = pt(i, R + 16);
+			const c = Math.cos(angle(i));
+			const s = Math.sin(angle(i));
+			return {
+				x: p.x,
+				y: p.y + (s > 0.5 ? 12 : s < -0.5 ? -4 : 4),
+				anchor: Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end'
+			};
+		})
+	);
+	/** Beschriftung des Zielrings an der Kante rechts oben */
+	const ringTag = $derived.by(() => {
+		const a = pt(0, rOf(GOAL));
+		const b = pt(1, rOf(GOAL));
+		return { x: (a.x + b.x) / 2 + 6, y: (a.y + b.y) / 2 - 6 };
+	});
 </script>
 
 <figure class="radar">
@@ -61,58 +77,62 @@
 		viewBox="0 0 {W} {H}"
 		role="group"
 		aria-label="{t('skills.title')}: {values
-			.map((v) => `${t(`skills.name.${v.skill}`)} ${v.score ?? '–'}`)
+			.map((v) => `${t(`skills.name.${v.skill}`)} ${v.elo ?? '–'}`)
 			.join(', ')}"
 	>
-		{#each [0.25, 0.5, 0.75, 1] as f (f)}
-			<polygon class="grid" class:outer={f === 1} points={ring(f)} />
-		{/each}
-		{#each MILESTONE_RINGS as f (f)}
-			<polygon class="milestone" points={ring(f)} />
-		{/each}
-		{#if overall !== null}
-			<polygon class="overall" points={ring(overall / 100)} />
-		{/if}
+		<!-- Papier: der ganze Bereich bis 2000 -->
+		<polygon class="paper" points={poly(R)} />
+		<polygon class="grid" points={poly(rOf(1000))} />
+		<!-- Ziel 1600: getönte Fläche = was bis zum Ziel fehlt, darauf deine Form -->
+		<polygon class="goal-fill" points={poly(rOf(GOAL))} />
 		{#each values as v, i (v.skill)}
 			{@const p = pt(i, R)}
 			<line class="spoke" x1={CX} y1={CY} x2={p.x} y2={p.y} />
 		{/each}
-
 		<polygon class="shape" points={shape} />
+		<polygon class="goal" points={poly(rOf(GOAL))} />
+		<text class="ring-tag" x={ringTag.x} y={ringTag.y}>{GOAL}</text>
+
+		{#each edges as e, i (i)}
+			<line class="edge" class:dashed={e.dashed} x1={e.p.x} y1={e.p.y} x2={e.q.x} y2={e.q.y} />
+		{/each}
 
 		{#each values as v, i (v.skill)}
-			{@const p = points[i]}
+			{@const p = corners[i]}
 			{@const l = labels[i]}
 			<g
 				class="vertex"
 				class:on={selected === v.skill}
+				class:hot={lever === v.skill}
 				role="button"
 				tabindex="0"
 				aria-pressed={selected === v.skill}
-				aria-label="{t(`skills.name.${v.skill}`)}: {v.score ?? '–'} / 100"
+				aria-label="{t(`skills.name.${v.skill}`)}: {v.elo ?? t('skills.open')}"
 				data-testid="skill-{v.skill}"
-				onclick={() => pick(v.skill)}
+				onclick={() => onSelect?.(v.skill)}
 				onkeydown={(e) =>
-					(e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pick(v.skill))}
+					(e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSelect?.(v.skill))}
 			>
-				<!-- große, unsichtbare Trefferfläche über Punkt und Beschriftung -->
 				<circle class="hit" cx={p.x} cy={p.y} r="20" />
 				<circle class="hit" cx={l.x} cy={l.y} r="30" />
-				<circle class="dot" class:empty={v.score === null} cx={p.x} cy={p.y} r="5" />
-				<text x={l.x} y={l.y - 6} text-anchor={l.anchor} class="lbl"
+				<circle
+					class="dot"
+					class:empty={!known(v)}
+					cx={p.x}
+					cy={p.y}
+					r={lever === v.skill ? 6.5 : 5}
+				/>
+				<!-- nur der Name: die Zahlen stehen in der Liste darunter -->
+				<text x={l.x} y={l.y} text-anchor={l.anchor} class="lbl" class:open={!known(v)}
 					>{t(`skills.name.${v.skill}`)}</text
-				>
-				<text x={l.x} y={l.y + 13} text-anchor={l.anchor} class="val"
-					>{v.score === null ? '–' : v.score}</text
 				>
 			</g>
 		{/each}
 	</svg>
 	<figcaption class="legend">
-		<span><i class="lg-shape"></i>{t('skills.legendYou')}</span>
-		{#if overall !== null}<span><i class="lg-overall"></i>{t('skills.legendOverall')}</span>{/if}
-		<span><i class="lg-milestone"></i>{t('skills.legendRings')}</span>
-		{#if values.some((v) => v.score === null)}<span>{t('skills.legendMissing')}</span>{/if}
+		<span><i class="lg-gap"></i>{t('skills.legendGap')}</span>
+		{#if values.some((v) => !known(v))}<span><i class="lg-open"></i>{t('skills.legendOpen')}</span
+			>{/if}
 	</figcaption>
 </figure>
 
@@ -120,7 +140,7 @@
 	.radar {
 		margin: 0 auto;
 		width: 100%;
-		max-width: 440px;
+		max-width: 420px;
 	}
 
 	svg {
@@ -130,41 +150,57 @@
 		overflow: visible;
 	}
 
+	.paper {
+		fill: color-mix(in srgb, var(--surface) 55%, transparent);
+		stroke: color-mix(in srgb, var(--tone-ink, var(--c-coach)) 18%, transparent);
+		stroke-width: 1;
+		stroke-linejoin: round;
+	}
+
 	.grid {
 		fill: none;
-		stroke: var(--line);
+		stroke: color-mix(in srgb, var(--tone-ink, var(--c-coach)) 14%, transparent);
 		stroke-width: 1;
-	}
-
-	.grid.outer {
-		fill: color-mix(in srgb, var(--text) 3%, transparent);
-		stroke: var(--line-strong);
-	}
-
-	.milestone {
-		fill: none;
-		stroke: var(--c-learn);
-		stroke-opacity: 0.55;
-		stroke-width: 1.25;
-	}
-
-	.overall {
-		fill: none;
-		stroke: var(--text-2);
-		stroke-width: 1.25;
-		stroke-dasharray: 4 3;
 	}
 
 	.spoke {
-		stroke: var(--line);
+		stroke: color-mix(in srgb, var(--tone-ink, var(--c-coach)) 14%, transparent);
 		stroke-width: 1;
 	}
 
-	.shape {
-		fill: color-mix(in srgb, var(--c-coach) 24%, transparent);
-		stroke: var(--c-coach);
+	/* die Lücke bis 1600: warm getönt, deine Form deckt den erreichten Teil ab */
+	.goal-fill {
+		fill: color-mix(in srgb, var(--accent) 20%, transparent);
+	}
+
+	.goal {
+		fill: none;
+		stroke: var(--tile-text, var(--text));
 		stroke-width: 2;
 		stroke-linejoin: round;
+	}
+
+	.ring-tag {
+		font-family: var(--font-num);
+		font-size: 13px;
+		font-weight: 650;
+		fill: var(--tile-text, var(--text));
+	}
+
+	.shape {
+		fill: color-mix(in srgb, var(--tone-ink, var(--c-coach)) 30%, var(--tone-bg, var(--surface)));
+		stroke: none;
+	}
+
+	.edge {
+		stroke: var(--tone-ink, var(--c-coach));
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+
+	.edge.dashed {
+		stroke-dasharray: 3 4;
+		stroke-width: 1.5;
 	}
 
 	.hit {
@@ -177,82 +213,78 @@
 	}
 
 	.dot {
-		fill: var(--c-coach);
-		stroke: var(--surface);
+		fill: var(--tone-ink, var(--c-coach));
+		stroke: var(--tone-bg, var(--surface));
 		stroke-width: 2;
-		transition: r var(--dur-fast) var(--ease-out);
 	}
 
 	.dot.empty {
-		fill: var(--surface);
-		stroke: var(--text-3);
-		stroke-dasharray: 2 2;
+		fill: var(--tone-bg, var(--surface));
+		stroke: var(--tone-ink, var(--c-coach));
+		stroke-width: 1.5;
+	}
+
+	.hot .dot:not(.empty) {
+		fill: var(--accent);
 	}
 
 	.vertex.on .dot,
 	.vertex:focus-visible .dot {
-		r: 8;
+		stroke: var(--tile-text, var(--text));
 	}
 
-	.vertex.on .lbl {
-		fill: var(--text);
+	.vertex.on .lbl,
+	.vertex:focus-visible .lbl {
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
 
-	.vertex:focus-visible .lbl {
-		text-decoration: underline;
-	}
-
 	.lbl {
-		font-size: 13px;
+		font-size: 13.5px;
 		font-weight: 650;
-		fill: var(--text-2);
+		fill: var(--tile-text, var(--text));
 	}
 
-	.val {
-		font-family: var(--font-num);
-		font-size: 18px;
+	.lbl.open {
+		fill: var(--tile-text-2, var(--text-2));
 		font-weight: 500;
-		fill: var(--text);
-		font-variant-numeric: tabular-nums;
-		letter-spacing: -0.02em;
+	}
+
+	.hot .lbl {
+		fill: var(--accent-strong);
 	}
 
 	.legend {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
-		gap: 0.3rem 0.9rem;
-		margin-top: 0.25rem;
-		font-size: 0.75rem;
-		color: var(--text-2);
+		gap: 0.25rem 1rem;
+		margin-top: 0.1rem;
+		font-size: 0.78rem;
+		color: var(--tile-text-2, var(--text-2));
 	}
 
 	.legend span {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35rem;
+		gap: 0.4rem;
 	}
 
 	.legend i {
 		display: inline-block;
-		width: 16px;
-		height: 0;
-		border-top: 2px solid;
+		width: 14px;
+		height: 10px;
+		border-radius: 3px;
 	}
 
-	.lg-shape {
-		border-color: var(--c-coach) !important;
+	.lg-gap {
+		background: color-mix(in srgb, var(--accent) 20%, transparent);
+		border: 2px solid var(--tile-text, var(--text));
 	}
 
-	.lg-overall {
-		border-top-style: dashed !important;
-		border-color: var(--text-2) !important;
-	}
-
-	.lg-milestone {
-		border-color: var(--c-learn) !important;
-		opacity: 0.7;
+	.lg-open {
+		width: 10px !important;
+		border-radius: 50% !important;
+		border: 1.5px solid var(--tone-ink, var(--c-coach));
 	}
 </style>

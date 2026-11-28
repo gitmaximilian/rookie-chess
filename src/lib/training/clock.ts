@@ -6,7 +6,7 @@
  * - Zeitnot (< 10 % der Grundzeit) erklärt nur 1 % (Rapid), 5 % (Blitz) und 7 % (Bullet) aller Patzer.
  * - Das Eröffnungstempo (Anteil der Grundzeit, verbraucht bis zum eigenen 10. Zug) sagt die Wertung in Blitz
  *   (r −0,63) und Bullet (r −0,85) stark voraus, in Rapid kaum (r −0,12). Starke Spieler kennen ihre Eröffnung.
- * - Blitz: Penta + Tempo trifft die Wertung auf ±234 Elo (Penta allein ±288, Raten ±481), 58 Spieler.
+ * - Blitz: Penta + Tempo trifft die Wertung auf ±188 Elo (Penta allein ±221, Raten ±439), 86 Spieler (28.11.2026).
  * - Bullet: Tempo allein ±267 (Penta ±449, Raten ±503), 64 Spieler – erst die Uhr macht Bullet messbar.
  * - Zeitverluste je Partie: Bullet 21–49 %, Blitz 7–15 %, Rapid 1–6 %.
  */
@@ -190,14 +190,14 @@ export function clockLevel(
 	let elo: number;
 	if (speed === 'blitz') {
 		if (overall === null) return null;
-		elo = 1149 + 0.564 * overall - 3150 * tempo;
+		elo = 567 + 0.857 * overall - 2350 * tempo;
 	} else if (speed === 'bullet') elo = 2466 - 4294 * tempo;
 	else return null;
 	return Math.round(Math.max(400, Math.min(2700, elo)) / 25) * 25;
 }
 
 /** Fehler der Schätzung im Holdout (mittlere Abweichung, Elo) */
-export const CLOCK_LEVEL_MAE: Partial<Record<PentaSpeed, number>> = { blitz: 234, bullet: 267 };
+export const CLOCK_LEVEL_MAE: Partial<Record<PentaSpeed, number>> = { blitz: 188, bullet: 267 };
 
 export type ClockAdvice = 'tempo' | 'flag' | 'fine';
 

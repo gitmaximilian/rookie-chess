@@ -90,8 +90,15 @@ const shuffle = (xs) => {
 	return a;
 };
 const level = (gs) => {
-	const raw = S.poolSkills(gs.map((g) => ({ ...g, blunderLoss: { opening: 0, endgame: 0 } })));
-	return S.overallLevel(S.skillMirror(raw))?.elo ?? null;
+	const raw = S.poolSkills(
+		gs.map((g) => ({
+			...g,
+			conversion: g.ahead ?? [0, 0],
+			cnt: { ...g.cnt, conversion: (g.ahead ?? [0, 0])[1] },
+			blunderLoss: { opening: 0, endgame: 0 }
+		}))
+	);
+	return S.overallLevel(raw)?.elo ?? null;
 };
 
 const by = new Map();

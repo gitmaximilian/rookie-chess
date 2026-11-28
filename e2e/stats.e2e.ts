@@ -62,7 +62,7 @@ test('Skill-Penta: Ecke antippen zeigt Messung, Vergleich und Training', async (
 	await page.getByTestId('skill-endgame').dispatchEvent('click');
 	const detail = page.getByTestId('skill-detail');
 	await expect(detail.getByRole('heading', { name: 'Endgame' })).toBeVisible();
-	await expect(detail).toContainText('then Rookie shows this value');
+	await expect(detail).toContainText('Rookie shows this value');
 	await expect(detail.getByRole('link', { name: 'Practise endgames' })).toBeVisible();
 	// Erklärungen erst auf Wunsch (keine Textwand)
 	// was die Ecke bedeutet, steht sichtbar; wie gerechnet wird, erst auf Wunsch
@@ -70,7 +70,11 @@ test('Skill-Penta: Ecke antippen zeigt Messung, Vergleich und Training', async (
 	await expect(detail.getByText(/at most six pieces/)).toBeHidden();
 	await detail.getByText('How it is calculated').click();
 	await expect(detail.getByText(/at most six pieces/)).toBeVisible();
-	await page.getByRole('tab', { name: /Safety/ }).click();
+	// dieselbe Auswahl über die Liste nach Lücke (Tastatur, Screenreader)
+	await page.getByTestId('skill-row-safety').click();
 	await expect(detail.getByRole('heading', { name: 'Safety' })).toBeVisible();
-	await expect(detail).toContainText('Elite');
+	await expect(detail.getByRole('link', { name: 'Practise blunder check' })).toBeVisible();
+	// noch einmal antippen schließt
+	await page.getByTestId('skill-row-safety').click();
+	await expect(detail).toHaveCount(0);
 });

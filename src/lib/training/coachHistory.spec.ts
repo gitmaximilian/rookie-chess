@@ -39,16 +39,16 @@ const row = (days: number, overrides: Partial<GameRow> = {}): GameRow => ({
 	...overrides
 });
 
-const stats = (blunders: number, opening: number, strategy: number): GameSkillStats => ({
+const stats = (blunders: number, opening: number, conversion: number): GameSkillStats => ({
 	live: 30,
 	blunders,
 	chances: 4,
 	taken: 2,
 	opening: [opening * 10, 10],
-	strategy: [strategy * 8, 8],
+	conversion: [conversion * 8, 8],
 	endgame: [0, 0],
 	blunderLoss: { opening: 0, endgame: 0 },
-	cnt: { safety: 26, tactics: 4, opening: 10, strategy: 8, endgame: 0 }
+	cnt: { safety: 26, tactics: 4, opening: 10, conversion: 8, endgame: 0 }
 });
 
 test('Spielniveau: Elo-Entsprechung des Pentas, erst ab zehn Partien', () => {

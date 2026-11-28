@@ -1408,9 +1408,8 @@ export const de: Shape<typeof en> = {
 		detailsSub: 'Penta, Schwerpunkt, Statistik'
 	},
 	coachTab: {
-		pentaLever: (p: P) => `Laut deinem Penta: ${p.name}`,
+		pentaLever: (p: P) => `Größte Lücke: ${p.name} (bis +${p.gain} Elo)`,
 		pentaViaSafety: 'Deine Verluste dort sind vor allem Patzer – zuerst der Blunder-Check.',
-		pentaAgrees: 'Dein Skill-Penta sieht denselben größten Hebel.',
 		stageMore: 'Was auf deinem Niveau zählt',
 		focus: 'Dein Schwerpunkt',
 		eyebrow: 'Dein Coach',
@@ -1502,28 +1501,29 @@ export const de: Shape<typeof en> = {
 	},
 	skills: {
 		title: 'Dein Skill-Penta',
-		subtitle: '100 = Weltspitze',
-		text: (p) => `Aus deinen letzten ${p.n} analysierten Partien.`,
-		overall: 'Gesamt',
-		overallTitle:
-			'Aus der Gewinnchance, die du je Fähigkeit verlierst (Lichess-Daten). Geprüft an echten Spielern: ab etwa 12 Partien im Mittel ±230 Elo genau.',
-		legendYou: 'du',
-		legendOverall: 'dein Gesamtniveau',
-		legendRings: 'Ringe: 1000 und 1600',
-		next: 'Dein nächster Schritt',
-		more: 'Mehr dazu',
-		gainShort: (p: P) => `etwa +${p.gain} Elo`,
+		rating: (p: P) => `Wertung ${p.elo}`,
+		legendGap: 'fehlt bis 1600',
+		legendOpen: 'noch zu wenige Partien',
+		gapList: 'Fähigkeiten nach Lücke zu 1600',
+		open: 'noch zu wenige Daten',
+		needGames: (p: P) =>
+			Number(p.n) > 40
+				? 'noch viele Partien'
+				: `noch ${p.n} ${Number(p.n) === 1 ? 'Partie' : 'Partien'}`,
+		atGoal: (p: P) => `bei 1600: ${p.v}`,
+		eloRange: (p: P) => `Spielt wie ≈ ${p.elo} (wahrscheinlich ${p.low}–${p.high})`,
 		viaSafetyShort: (p: P) => `${p.pct} % davon sind Patzer – zuerst der Blunder-Check.`,
 		needMoreShort: (p: P) =>
-			`Noch etwa ${p.n} ${Number(p.n) === 1 ? 'analysierte Partie' : 'analysierte Partien'}, dann zeigt Rookie diesen Wert.`,
+			Number(p.n) > 40
+				? 'Solche Züge kommen in deinen Partien bisher selten vor – Rookie zeigt den Wert erst nach vielen weiteren Partien.'
+				: `Noch etwa ${p.n} ${Number(p.n) === 1 ? 'analysierte Partie' : 'analysierte Partien'}, dann zeigt Rookie diesen Wert.`,
 		howShort: {
 			safety: 'Täglich Blunder-Check – vor jedem Zug: Schach, Schlagen, Drohung?',
 			tactics: 'Gemischte Puzzles auf deinem Niveau.',
 			opening: 'Prinzipien und ein Eröffnungskurs je Farbe.',
-			strategy: 'Stellungsspiel-Lektionen, dann Partien mit „Erst du“.',
+			conversion: 'Puzzles mit klarem Vorteil: gewonnene Stellungen sauber zu Ende bringen.',
 			endgame: 'Grundendspiele gegen die Tablebase.'
 		},
-		overallFrom: (p: P) => `aus Partien ≈ ${p.elo}`,
 		calcTitle: 'So wird gerechnet',
 		calcSample: (p: P) =>
 			`Aus deinen letzten ${p.games} analysierten Partien: ${p.what} (gezeigt ab ${p.min}).`,
@@ -1534,93 +1534,50 @@ export const de: Shape<typeof en> = {
 				'Immer wenn dein Gegner einen Fehler macht (mindestens 20 Prozentpunkte), zählt Rookie, ob deine Antwort ihn sofort bestraft.',
 			opening:
 				'Genauigkeit deiner Züge, bis die Figuren entwickelt sind – nur in offenen Stellungen (15–85 % Gewinnchance).',
-			strategy:
-				'Genauigkeit deiner ruhigen Mittelspielzüge in offenen Stellungen – Patzer zählen hier nicht, die misst Sicherheit.',
+			conversion:
+				'Genauigkeit aller deiner Züge, solange du klar vorn liegst (65–97 % Gewinnchance) – Patzer zählen mit, denn genau die verschenken den Sieg.',
 			endgame:
 				'Genauigkeit, sobald höchstens sechs Figuren (ohne Bauern und Könige) übrig sind – nur in offenen Stellungen.'
 		},
-		legendMissing: '– = noch zu wenige Partien',
-		viaSafety: (p: P) =>
-			`${p.pct} % deines Verlusts hier sind Patzer. Ohne Patzer spielen Lichess-Spieler von 400 bis 1800 diese Phase fast gleich genau – dein Hebel ist deshalb der Blunder-Check, nicht mehr Theorie.`,
-		elite: 'Weltspitze',
-		eliteShort: 'Elite',
-		lever: (p: P) => `Empfohlener Schwerpunkt: ${p.name}`,
-		leverText: 'Hier bringt dich Training jetzt am weitesten.',
 		name: {
 			safety: 'Sicherheit',
 			tactics: 'Taktik',
 			opening: 'Eröffnung',
-			strategy: 'Stellungsspiel',
+			conversion: 'Verwerten',
 			endgame: 'Endspiel'
 		},
 		what: {
 			safety: 'Wie selten du eine Figur oder die Partie mit einem Zug verschenkst.',
 			tactics: 'Wie oft du einen Fehler deines Gegners sofort bestrafst.',
 			opening: 'Wie genau du die ersten Züge spielst, bis die Figuren entwickelt sind.',
-			strategy:
-				'Wie gut deine ruhigen Mittelspielzüge sind: Pläne, Figurenstellung, kleine Vorteile.',
+			conversion: 'Wie sauber du eine Stellung, in der du vorn liegst, nach Hause bringst.',
 			endgame: 'Wie genau du spielst, wenn nur noch wenige Figuren übrig sind.'
 		},
 		unit: {
 			safety: (p: P) => `${p.v} Patzer je 30 Züge`,
 			tactics: (p: P) => `${p.v} % der Gegnerfehler bestraft`,
 			opening: (p: P) => `${p.v} % Genauigkeit`,
-			strategy: (p: P) => `${p.v} % Genauigkeit`,
+			conversion: (p: P) => `${p.v} % Genauigkeit im Vorteil`,
 			endgame: (p: P) => `${p.v} % Genauigkeit`
 		},
 		sample: {
 			safety: (p: P) => `${p.n} Züge`,
 			tactics: (p: P) => `${p.n} Fehler deiner Gegner`,
 			opening: (p: P) => `${p.n} Eröffnungszüge`,
-			strategy: (p: P) => `${p.n} Mittelspielzüge`,
+			conversion: (p: P) => `${p.n} Züge im Vorteil`,
 			endgame: (p: P) => `${p.n} Endspielzüge`
-		},
-		you: (p: P) => `Du: ${p.value} (letzte ${p.n} Partien)`,
-		eloEq: (p: P) => `So spielen Lichess-Spieler um ≈ ${p.elo}`,
-		eloEqLow: (p: P) => `So spielen Lichess-Spieler um ${p.elo} oder darunter`,
-		eloEqHigh: (p: P) => `So spielen Lichess-Spieler um ${p.elo} und darüber`,
-		share: (p: P) =>
-			`Auf deinem Niveau (≈ ${p.elo}) macht ${p.name} ${p.pct} % des Unterschieds zu Spielern aus, die 200 Elo stärker sind.`,
-		range: (p: P) => `(Spanne ${p.low}–${p.high})`,
-		needMore: (p: P) =>
-			`Noch zu wenig Daten – ab ${p.what} ist der Wert verlässlich (etwa ${p.n} weitere analysierte ${Number(p.n) === 1 ? 'Partie' : 'Partien'}).`,
-		scaleLabel: 'Typische Werte auf anderen Niveaus',
-		why: 'Warum wichtig',
-		how: 'So trainierst du',
-		whyText: {
-			safety:
-				'Unter 1000 ist über die Hälfte aller Patzer ein Figuren- oder Mattverlust innerhalb von zwei Zügen. Jeder vermiedene Patzer ist oft eine gerettete Partie – deshalb der größte Hebel für Einsteiger.',
-			tactics:
-				'Einsteiger lassen fast die Hälfte der gegnerischen Patzer ungestraft (Lichess-Daten). Das sind Punkte, die auf dem Brett liegen.',
-			opening:
-				'Eine solide Eröffnung bringt dich ohne Nachteil ins Mittelspiel. Unter 800 passiert fast die Hälfte der Patzer schon in der Eröffnung – meist hängende Figuren.',
-			strategy:
-				'Gute ruhige Züge sammeln kleine Vorteile. Ab etwa 1400 trennt vor allem das Spieler voneinander, denn grobe Patzer werden seltener.',
-			endgame:
-				'Zwei Drittel aller Partien erreichen ein Endspiel. Dort wird Vorteil zu Sieg – oder verschenkt.'
-		},
-		howText: {
-			safety:
-				'Täglich Blunder-Check. In deinen Partien vor jedem Zug: Kann der Gegner danach Schach geben, etwas schlagen, etwas bedrohen?',
-			tactics:
-				'Gemischte Puzzles im 80-%-Bereich. Nach jedem Gegnerzug fragen: Was hängt jetzt, was hat er erlaubt?',
-			opening:
-				'Prinzipien (entwickeln, Zentrum, rochieren, Dame nicht zu früh) und ein Eröffnungskurs je Farbe – kein Varianten-Pauken.',
-			strategy:
-				'Stellungsspiel-Lektionen (aktive Figuren, offene Linien, Freibauer), dann Lernpartien mit Zeit und „Erst du“: die kritischen Momente selbst finden.',
-			endgame:
-				'Grundendspiele gegen die Tablebase: Matt mit Dame und Turm, Quadratregel, Opposition – dann Turmendspiele.'
 		},
 		cta: {
 			safety: 'Blunder-Check üben',
 			tactics: 'Puzzles lösen',
 			opening: 'Eröffnungen lernen',
-			strategy: 'Stellungsspiel lernen',
+			conversion: 'Verwerten üben',
 			endgame: 'Endspiele üben'
 		},
-		gain: (p: P) =>
-			`Bringst du ${p.name} auf das Niveau von ≈ ${p.target} (${p.value}), verlierst du pro Partie ≈ ${p.points} Prozentpunkte weniger Gewinnchance – das sind etwa +${p.gain} Elo.`,
-		note: 'Vergleich mit 1 560 Lichess-Partien (400–3200), geprüft an 139 weiteren Spielern: ab etwa 12 Partien im Mittel ±230 Elo genau. Ein Zusammenhang, keine Garantie.',
+		noteRating:
+			'Jede Ecke startet bei deiner Wertung, deine Partien ziehen sie davon weg – je mehr Partien, desto weiter. Geeicht an Lichess-Partien (Rapid, Oktober 2025), geprüft an 49 weiteren Spielern. Ein Zusammenhang, keine Garantie.',
+		noteLevel:
+			'Ohne Wertung startet jede Ecke bei deinem Niveau aus allen fünf Fähigkeiten – geprüft an 49 weiteren Lichess-Spielern: aus 30 Partien etwa ±200 Elo genau. Ein Zusammenhang, keine Garantie.',
 		hiddenSpeed:
 			'In diesem Tempo nicht aussagekräftig: Geprüft an echten Spielern traf diese Ecke die Wertung schlechter als Raten. Sie zählt im Gesamtniveau mit.',
 		speeds: 'Tempo',
@@ -1628,7 +1585,7 @@ export const de: Shape<typeof en> = {
 		speedNote: {
 			classical: 'Verglichen mit Lichess-Spielern in Rapid und Klassisch (gemeinsame Eichung).',
 			blitz:
-				'Verglichen mit Lichess-Blitz-Spielern (eigene Eichung). Geprüft an 59 Spielern: im Mittel ±300 Elo genau. Mit der Uhr (unten) ±234.',
+				'Verglichen mit Lichess-Blitz-Spielern (eigene Eichung). Geprüft an 72 Spielern: aus 30 Partien im Mittel ±220 Elo genau, mit der Uhr ±190. Das Endspiel trennt im Blitz kaum und bleibt leer.',
 			bullet:
 				'Für Bullet zeigt Rookie kein Penta: Geprüft an 57 Lichess-Spielern sagte die Zugqualität die Bullet-Wertung schlechter voraus als bloßes Raten. Im Bullet entscheidet die Uhr – die misst Rookie unten.'
 		},

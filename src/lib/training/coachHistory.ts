@@ -7,7 +7,6 @@ import {
 	gameSkillStats,
 	overallLevel,
 	poolSkills,
-	skillMirror,
 	type GameSkillStats
 } from './skills.js';
 
@@ -57,7 +56,7 @@ export interface AnalysedGame {
 export function playingLevel(window: AnalysedGame[]): CoachIndex | null {
 	if (window.length < LEVEL_MIN) return null;
 	const raw = poolSkills(window.map((w) => w.stats));
-	const level = overallLevel(skillMirror(raw));
+	const level = overallLevel(raw);
 	if (!level) return null;
 	return {
 		value: level.elo,

@@ -58,6 +58,7 @@
 	import { getPuzzleRating, isProvisional } from '#lib/training/rating.js';
 	import { currentStrength } from '#lib/training/planData.js';
 	import type { StrengthSource } from '#lib/training/strength.js';
+	import { fromChessCom } from '#lib/training/platforms.js';
 	import { MOTIF_THEME, pickFocus } from '#lib/training/focus.js';
 	import { getLinked, syncState, analyseBatch, pauseBackground } from '#lib/import/sync.svelte.js';
 	import { t } from '#lib/i18n/i18n.svelte.js';
@@ -87,7 +88,7 @@
 		safety: '/puzzles/safety',
 		tactics: '/puzzles',
 		opening: '/learn/openings',
-		strategy: '/learn/basics?set=positional',
+		conversion: '/puzzles?theme=crushing',
 		endgame: '/learn/endgame'
 	};
 
@@ -106,7 +107,9 @@
 		puzzleHist: { date: number; rating: number }[];
 		skills: SkillValue[];
 		skillAdvice: SkillAdvice[];
-		skillOverall: { elo: number; score: number } | null;
+		skillOverall: { elo: number } | null;
+		/** deine Wertung im Penta-Tempo (Lichess-Skala) – Ausgangspunkt jeder Ecke */
+		skillRating: number | null;
 		skillBlunderShare: { opening: number | null; endgame: number | null };
 		accuracy: AccPoint[];
 		coverage: { done: number; total: number };
@@ -257,11 +260,20 @@
 			});
 
 		const skillRaw = collectSkillsAdaptive(pentaGames);
-		// jedes Tempo mit seiner eigenen Eichung (Blitz, Bullet eigene Lichess-Tabellen)
+		// jedes Tempo mit seiner eigenen Eichung (Blitz eigene Lichess-Tabelle)
 		const table = tableFor(pentaSpeed);
-		const mirror = skillMirror(skillRaw, table);
-		// Ecken, die in diesem Tempo nicht aussagekräftig sind, zählen im Gesamtniveau, werden aber nicht gezeigt
-		const skills = mirror.map((v) => (v.hidden ? { ...v, score: null, elo: null } : v));
+		// Ausgangspunkt jeder Ecke: deine Wertung in diesem Tempo (die Reihe mit den meisten Partien)
+		const tempoSeries = stats.ratingSeries
+			.filter((x) => x.speed === pentaSpeed)
+			.sort((a, b) => b.points.length - a.points.length)[0];
+		const lastRating = tempoSeries?.points.at(-1)?.rating ?? null;
+		const skillRating =
+			lastRating === null
+				? null
+				: tempoSeries!.source === 'chesscom'
+					? fromChessCom(lastRating)
+					: lastRating;
+		const skills = skillMirror(skillRaw, table, skillRating);
 		// Uhr: Tempo und Zeitverluste brauchen keine Analyse, Zeitnot-Patzer schon
 		const clockStats = [...pentaGames]
 			.sort((a, b) => b.date - a.date)
@@ -273,7 +285,7 @@
 			})
 			.slice(0, 30);
 		const clockSummary = poolClock(clockStats);
-		const overall = overallLevel(mirror, table);
+		const overall = overallLevel(skillRaw, table);
 		d = {
 			name: linked.lichess || linked.chesscom || '',
 			history: coachHistory(games),
@@ -290,8 +302,9 @@
 			puzzleHist: ratingRows.map((r) => ({ date: r.date, rating: Math.round(r.rating) })),
 			skills,
 			// Bullet: Zugqualität sagt die Wertung nicht voraus (Holdout schlechter als Raten) – kein Penta, kein Rat
-			skillAdvice: pentaSpeed === 'bullet' ? [] : adviceFor(mirror, skillRaw, table),
+			skillAdvice: pentaSpeed === 'bullet' ? [] : adviceFor(skills, skillRaw, table),
 			skillOverall: pentaSpeed === 'bullet' ? null : overall,
+			skillRating,
 			skillBlunderShare: skillRaw.blunderShare,
 			// Genauigkeit der letzten 20 analysierten Partien, älteste links
 			accuracy: sorted
@@ -340,33 +353,33 @@
 <CoachTabs active="overview" />
 
 {#snippet focusCard(data: Data)}
-	{@const main = data.advice.find((a) => a.focus) ?? data.advice[0]}
-	{@const lever = data.skillAdvice[0] ?? null}
-	{@const agrees = !!lever && !!main && main.skill === lever.skill}
+	<!-- ein Ratgeber: zuerst die größte Lücke im Penta, dann die häufigste Fehlerart aus deinen Partien -->
+	{@const lever = data.skillAdvice[0]?.gain ? data.skillAdvice[0] : null}
 	{@const leverItem = lever
 		? {
 				icon: Target,
-				title: t('coachTab.pentaLever', { name: t(`skills.name.${lever.skill}`) }),
+				title: t('coachTab.pentaLever', {
+					name: t(`skills.name.${lever.skill}`),
+					gain: lever.gain
+				}),
 				text: t(lever.viaSafety ? 'coachTab.pentaViaSafety' : `skills.howShort.${lever.skill}`),
 				href: resolve((lever.viaSafety ? SKILL_HREF.safety : SKILL_HREF[lever.skill]) as '/'),
 				cta: t(`skills.cta.${lever.viaSafety ? 'safety' : lever.skill}`),
-				c: 'var(--c-coach)'
+				c: 'var(--accent)'
 			}
 		: null}
-	{@const second =
-		lever && !agrees && leverItem ? leverItem : (data.advice.find((a) => a !== main) ?? null)}
-	{#if main || leverItem}
+	{@const main = data.advice.find((a) => a.focus) ?? data.advice[0]}
+	{@const items = leverItem
+		? [leverItem, data.advice.find((a) => a.skill !== lever!.skill) ?? null]
+		: [main, data.advice.find((a) => a !== main) ?? null]}
+	{#if items[0]}
 		<section class="card block advice" data-testid="coach-focus">
 			<h2>{t('coachTab.focus')}</h2>
 			<ul>
-				{#each [main ?? leverItem, second].filter((x) => !!x) as a, i (i)}
+				{#each items.filter((x) => !!x) as a, i (i)}
 					<li style:--c={a!.c} class:focus={i === 0}>
 						<span class="a-ico"><a.icon size={19} /></span>
-						<span class="a-text"
-							><b>{a!.title}</b><span>{a!.text}</span>{#if i === 0 && agrees}<span class="a-agree"
-									>{t('coachTab.pentaAgrees')}</span
-								>{/if}</span
-						>
+						<span class="a-text"><b>{a!.title}</b><span>{a!.text}</span></span>
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href ist bereits aufgelöst -->
 						<a class="btn small a-go" href={a!.href}>{a!.cta} <ArrowRight size={15} /></a>
 					</li>
@@ -519,24 +532,25 @@
 				<SkillPenta
 					values={d.skills}
 					advice={d.skillAdvice}
-					overall={d.skillOverall}
+					rating={d.skillRating}
 					blunderShare={d.skillBlunderShare}
-					lever={false}
 					table={tableFor(pentaSpeed)}
 					chesscom={d.historySource === 'chesscom'}
 				/>
 			{/if}
-			<ClockCard
-				speed={pentaSpeed}
-				summary={d.clock.summary}
-				withClock={d.clock.withClock}
-				level={d.clock.level}
-				chesscom={d.historySource === 'chesscom'}
-			/>
 		</section>
 
-		<!-- 3. Woran genau? Ein Schwerpunkt (derselbe wie im Tagesplan), die Stufe zum Aufklappen -->
+		<!-- 3. Woran genau? Die größte Lücke im Penta, dann die häufigste Fehlerart -->
 		{@render focusCard(d)}
+
+		<!-- Uhr im gewählten Tempo: eigener Block, misst nicht die Züge -->
+		<ClockCard
+			speed={pentaSpeed}
+			summary={d.clock.summary}
+			withClock={d.clock.withClock}
+			level={d.clock.level}
+			chesscom={d.historySource === 'chesscom'}
+		/>
 
 		<!-- 4. Wirkt es? Entwicklung und Lernkennzahlen -->
 		<CoachHistory history={d.history} source={d.historySource} />
@@ -827,10 +841,5 @@
 
 	.stage[open] summary :global(svg) {
 		transform: rotate(180deg);
-	}
-
-	.a-agree {
-		color: var(--good-text);
-		font-weight: 600;
 	}
 </style>

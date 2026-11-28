@@ -92,6 +92,14 @@ const empty = (rating) => ({
 	opening: [0, 0],
 	strategy: [0, 0],
 	endgame: [0, 0],
+	// Varianten für die Neubewertung 28.11.2026: Phasen ohne Patzer, Genauigkeit im Vorteil (65–97 %),
+	// Gewinnstellungen (≥ 85 % nach Zug 10) und wie viele davon gewonnen wurden
+	openingClean: [0, 0],
+	endgameClean: [0, 0],
+	ahead: [0, 0],
+	aheadClean: [0, 0],
+	wonPos: 0,
+	converted: 0,
 	// verlorene Gewinnchance (0..1-Skala) je Kategorie, überschneidungsfrei – für die Elo-Wirkung
 	lost: { safety: 0, tactics: 0, opening: 0, strategy: 0, endgame: 0 },
 	// Züge je Kategorie (Nenner für den Verlust pro Zug): Taktik = Chancen, Sicherheit = Züge in
@@ -196,6 +204,23 @@ async function analyse(engine, g) {
 			s.endgame[0] += loss;
 			s.endgame[1]++;
 		}
+		if (open && loss < 0.3 && p.phase === 'opening') {
+			s.openingClean[0] += loss;
+			s.openingClean[1]++;
+		}
+		if (open && loss < 0.3 && p.phase === 'endgame') {
+			s.endgameClean[0] += loss;
+			s.endgameClean[1]++;
+		}
+		if (wBefore >= 0.65 && wBefore <= 0.97) {
+			s.ahead[0] += loss;
+			s.ahead[1]++;
+			if (loss < 0.3) {
+				s.aheadClean[0] += loss;
+				s.aheadClean[1]++;
+			}
+		}
+		if (k >= 20 && wBefore >= 0.85) s.wonPosNow = true;
 		// Chance: der Gegner hat gerade einen Fehler (≥ 20) gemacht – nutze ich ihn sofort?
 		const chance = k > 0 && losses[k - 1].loss >= 0.2;
 		if (chance) {
@@ -220,6 +245,17 @@ async function analyse(engine, g) {
 			}
 		}
 	});
+	const res2 = h.get('Result');
+	for (const [c, s] of [
+		['white', side.white],
+		['black', side.black]
+	]) {
+		if (s.wonPosNow) {
+			s.wonPos = 1;
+			s.converted = res2 === (c === 'white' ? '1-0' : '0-1') ? 1 : 0;
+		}
+		delete s.wonPosNow;
+	}
 	return [side.white, side.black];
 }
 

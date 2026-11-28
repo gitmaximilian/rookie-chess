@@ -50,47 +50,39 @@ const TABLE = S.tableFor(speedArg ?? 'rapid');
 const games = JSON.parse(readFileSync(file, 'utf8')).players;
 const by = new Map();
 for (const g of games) by.set(g.name, [...(by.get(g.name) ?? []), g]);
-const accOf = (x) => (x[1] ? S.accuracy(Array(x[1]).fill(x[0] / x[1])) : null);
 
-/** Partien eines Spielers zusammenfassen – wie collectSkills */
+/** Partien eines Spielers zusammenfassen – wie poolSkills (Verwerten = ahead aus skill-study.mjs) */
 function raw(gs) {
-	const a = { live: 0, blunders: 0, chances: 0, taken: 0 };
-	const ph = { opening: [0, 0], strategy: [0, 0], endgame: [0, 0] };
-	const per = { safety: [], tactics: [], opening: [], strategy: [], endgame: [] };
-	const cnt = { safety: 0, tactics: 0, opening: 0, strategy: 0, endgame: 0 };
-	for (const g of gs) {
-		for (const k of Object.keys(a)) a[k] += g[k];
-		for (const k of Object.keys(ph)) {
-			ph[k][0] += g[k][0];
-			ph[k][1] += g[k][1];
-			if (g[k][1] >= 5) per[k].push(accOf(g[k]));
-		}
-		if (g.live >= 10) per.safety.push((g.blunders / g.live) * 30);
-		if (g.chances >= 2) per.tactics.push((g.taken / g.chances) * 100);
-		for (const k of Object.keys(cnt)) cnt[k] += g.cnt[k];
-	}
-	const s = (value, n, perGame) => ({ value, n, perGame });
-	return {
-		games: gs.length,
-		perGameCount: Object.fromEntries(Object.keys(cnt).map((k) => [k, cnt[k] / gs.length])),
-		blunderShare: { opening: null, endgame: null },
-		safety: s(a.live ? (a.blunders / a.live) * 30 : null, a.live, per.safety),
-		tactics: s(a.chances ? (a.taken / a.chances) * 100 : null, a.chances, per.tactics),
-		opening: s(accOf(ph.opening), ph.opening[1], per.opening),
-		strategy: s(accOf(ph.strategy), ph.strategy[1], per.strategy),
-		endgame: s(accOf(ph.endgame), ph.endgame[1], per.endgame)
-	};
+	return S.poolSkills(
+		gs.map((g) => ({
+			live: g.live,
+			blunders: g.blunders,
+			chances: g.chances,
+			taken: g.taken,
+			opening: g.opening,
+			conversion: g.ahead ?? [0, 0],
+			endgame: g.endgame,
+			blunderLoss: { opening: 0, endgame: 0 },
+			cnt: {
+				safety: g.live,
+				tactics: g.chances,
+				opening: g.opening[1],
+				conversion: (g.ahead ?? [0, 0])[1],
+				endgame: g.endgame[1]
+			}
+		}))
+	);
 }
 
 const rows = [];
 for (const gs0 of by.values()) {
 	const gs = gs0.slice(0, MAXG);
 	if (gs.length < MING) continue;
-	const m = S.skillMirror(raw(gs), TABLE);
+	const r = raw(gs);
 	rows.push({
 		rating: gs.reduce((s, g) => s + g.rating, 0) / gs.length,
-		m,
-		o: S.overallLevel(m, TABLE)
+		m: S.skillMirror(r, TABLE),
+		o: S.overallLevel(r, TABLE)
 	});
 }
 function stat(pairs) {

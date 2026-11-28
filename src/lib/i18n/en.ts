@@ -1349,9 +1349,8 @@ export const en = {
 		detailsSub: 'Penta, focus, statistics'
 	},
 	coachTab: {
-		pentaLever: (p: P) => `Your penta says: ${p.name}`,
+		pentaLever: (p: P) => `Biggest gap: ${p.name} (up to +${p.gain} Elo)`,
 		pentaViaSafety: 'Your losses there are mostly blunders – blunder check first.',
-		pentaAgrees: 'Your skill penta sees the same biggest lever.',
 		stageMore: 'What counts at your level',
 		focus: 'Your focus',
 		eyebrow: 'Your coach',
@@ -1439,28 +1438,27 @@ export const en = {
 	},
 	skills: {
 		title: 'Your skill penta',
-		subtitle: '100 = world elite',
-		text: (p: P) => `From your last ${p.n} analysed games.`,
-		overall: 'Overall',
-		overallTitle:
-			'From the winning chance you lose in each skill (Lichess data). Checked on real players: from about 12 games, ±230 Elo on average.',
-		legendYou: 'you',
-		legendOverall: 'your overall level',
-		legendRings: 'rings: 1000 and 1600',
-		next: 'Your next step',
-		more: 'More about this',
-		gainShort: (p: P) => `about +${p.gain} Elo`,
+		rating: (p: P) => `Rating ${p.elo}`,
+		legendGap: 'Missing to 1600',
+		legendOpen: 'not enough data yet',
+		gapList: 'Skills by gap to 1600',
+		open: 'not enough data yet',
+		needGames: (p: P) =>
+			Number(p.n) > 40 ? 'many more games' : `${p.n} more ${Number(p.n) === 1 ? 'game' : 'games'}`,
+		atGoal: (p: P) => `at 1600: ${p.v}`,
+		eloRange: (p: P) => `Plays like ≈ ${p.elo} (likely ${p.low}–${p.high})`,
 		viaSafetyShort: (p: P) => `${p.pct} % of it are blunders – blunder check first.`,
 		needMoreShort: (p: P) =>
-			`About ${p.n} more analysed ${Number(p.n) === 1 ? 'game' : 'games'}, then Rookie shows this value.`,
+			Number(p.n) > 40
+				? 'Too few of these moves in your games so far – Rookie shows this value after many more games.'
+				: `About ${p.n} more analysed ${Number(p.n) === 1 ? 'game' : 'games'}, then Rookie shows this value.`,
 		howShort: {
 			safety: 'Daily blunder check – before every move: checks, captures, threats?',
 			tactics: 'Mixed puzzles at your level.',
 			opening: 'Principles and one opening course per colour.',
-			strategy: 'Positional lessons, then games with “You first”.',
+			conversion: 'Crushing puzzles: finish won positions cleanly.',
 			endgame: 'Basic endgames against the tablebase.'
 		},
-		overallFrom: (p: P) => `from games ≈ ${p.elo}`,
 		calcTitle: 'How it is calculated',
 		calcSample: (p: P) =>
 			`From your last ${p.games} analysed games: ${p.what} (shown from ${p.min}).`,
@@ -1471,93 +1469,50 @@ export const en = {
 				'Whenever your opponent makes a mistake (at least 20 percentage points), Rookie checks whether your reply punishes it right away.',
 			opening:
 				'Accuracy of your moves until the pieces are developed – only in open positions (15–85 % winning chance).',
-			strategy:
-				'Accuracy of your quiet middlegame moves in open positions – blunders don’t count here, safety measures those.',
+			conversion:
+				'Accuracy of all your moves while you are clearly ahead (65–97 % winning chance) – blunders included, because they are what gives a win away.',
 			endgame:
 				'Accuracy once at most six pieces (not counting pawns and kings) are left – only in open positions.'
 		},
-		legendMissing: '– = not enough games yet',
-		viaSafety: (p: P) =>
-			`${p.pct} % of what you lose here are blunders. Without blunders, Lichess players from 400 to 1800 play this phase almost equally well – so your lever is the blunder check, not more theory.`,
-		elite: 'World elite',
-		eliteShort: 'Elite',
-		lever: (p: P) => `Suggested focus: ${p.name}`,
-		leverText: 'This is where training takes you furthest right now.',
 		name: {
 			safety: 'Safety',
 			tactics: 'Tactics',
 			opening: 'Opening',
-			strategy: 'Positional play',
+			conversion: 'Converting',
 			endgame: 'Endgame'
 		},
 		what: {
 			safety: 'How rarely you throw away a piece or the game with one move.',
 			tactics: 'How often you punish your opponent’s mistake right away.',
 			opening: 'How accurately you play the first moves until your pieces are developed.',
-			strategy:
-				'How good your quiet middlegame moves are: plans, piece placement, small advantages.',
+			conversion: 'How cleanly you bring home a position where you are ahead.',
 			endgame: 'How accurately you play when only a few pieces are left.'
 		},
 		unit: {
 			safety: (p: P) => `${p.v} blunders per 30 moves`,
 			tactics: (p: P) => `${p.v} % of opponent mistakes punished`,
 			opening: (p: P) => `${p.v} % accuracy`,
-			strategy: (p: P) => `${p.v} % accuracy`,
+			conversion: (p: P) => `${p.v} % accuracy when ahead`,
 			endgame: (p: P) => `${p.v} % accuracy`
 		},
 		sample: {
 			safety: (p: P) => `${p.n} moves`,
 			tactics: (p: P) => `${p.n} opponent mistakes`,
 			opening: (p: P) => `${p.n} opening moves`,
-			strategy: (p: P) => `${p.n} middlegame moves`,
+			conversion: (p: P) => `${p.n} moves while ahead`,
 			endgame: (p: P) => `${p.n} endgame moves`
-		},
-		you: (p: P) => `You: ${p.value} (last ${p.n} games)`,
-		eloEq: (p: P) => `This is how Lichess players around ≈ ${p.elo} play`,
-		eloEqLow: (p: P) => `This is how Lichess players around ${p.elo} or below play`,
-		eloEqHigh: (p: P) => `This is how Lichess players around ${p.elo} and above play`,
-		share: (p: P) =>
-			`At your level (≈ ${p.elo}), ${p.name} accounts for ${p.pct} % of the difference to players 200 Elo stronger.`,
-		range: (p: P) => `(range ${p.low}–${p.high})`,
-		needMore: (p: P) =>
-			`Not enough data yet – reliable from ${p.what} (about ${p.n} more analysed ${Number(p.n) === 1 ? 'game' : 'games'}).`,
-		scaleLabel: 'Typical values at other levels',
-		why: 'Why it matters',
-		how: 'How to train',
-		whyText: {
-			safety:
-				'Below 1000, over half of all blunders lose a piece or get mated within two moves. Every avoided blunder is often a saved game – the biggest lever for beginners.',
-			tactics:
-				'Beginners leave almost half of their opponents’ blunders unpunished (Lichess data). Those are points lying on the board.',
-			opening:
-				'A solid opening gets you into the middlegame without a disadvantage. Below 800, almost half of all blunders already happen in the opening – mostly hanging pieces.',
-			strategy:
-				'Good quiet moves collect small advantages. From about 1400 this is what separates players, as gross blunders become rarer.',
-			endgame:
-				'Two thirds of all games reach an endgame. That is where an advantage becomes a win – or is thrown away.'
-		},
-		howText: {
-			safety:
-				'Daily blunder check. In your games before every move: can your opponent then check, capture or threaten something?',
-			tactics:
-				'Mixed puzzles at about 80 % success. After every opponent move ask: what hangs now, what did they allow?',
-			opening:
-				'Principles (develop, centre, castle, queen not too early) and one opening course per colour – no memorising lines.',
-			strategy:
-				'Positional lessons (active pieces, open files, passed pawns), then learning games with time and “You first”: find the critical moments yourself.',
-			endgame:
-				'Basic endgames against the tablebase: mate with queen and rook, rule of the square, opposition – then rook endgames.'
 		},
 		cta: {
 			safety: 'Practise blunder check',
 			tactics: 'Solve puzzles',
 			opening: 'Learn openings',
-			strategy: 'Learn positional play',
+			conversion: 'Practise converting',
 			endgame: 'Practise endgames'
 		},
-		gain: (p: P) =>
-			`Bring ${p.name} up to the level of ≈ ${p.target} (${p.value}) and you lose ≈ ${p.points} percentage points less winning chance per game – that is about +${p.gain} Elo.`,
-		note: 'Compared with 1,560 Lichess games (400–3200), checked on 139 other players: within ±230 Elo on average from about 12 games. A relationship, not a guarantee.',
+		noteRating:
+			'Each skill starts at your rating, and your games move it – the more games, the further. Calibrated on Lichess games (Rapid, October 2025) and checked on 49 other players. A relationship, not a guarantee.',
+		noteLevel:
+			'Without a rating, each skill starts at your level from all five skills – checked on 49 other Lichess players: about ±200 Elo from 30 games. A relationship, not a guarantee.',
 		hiddenSpeed:
 			'Not meaningful in this time control: checked on real players, this corner predicted the rating worse than guessing. It still counts towards the overall level.',
 		speeds: 'Time control',
@@ -1565,7 +1520,7 @@ export const en = {
 		speedNote: {
 			classical: 'Compared with Lichess players in rapid and classical (shared calibration).',
 			blitz:
-				'Compared with Lichess blitz players (own calibration). Checked on 59 players: within ±300 Elo on average. With the clock (below) ±234.',
+				'Compared with Lichess blitz players (own calibration). Checked on 72 players: within ±220 Elo on average from 30 games, ±190 with the clock. Endgame barely separates levels in blitz and stays empty.',
 			bullet:
 				'Rookie shows no penta for bullet: checked on 57 Lichess players, move quality predicted the bullet rating worse than plain guessing. In bullet the clock decides – Rookie measures it below.'
 		},

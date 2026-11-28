@@ -46,35 +46,28 @@ const S = await import(
 	'data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64')
 );
 const TABLE = S.tableFor(speed);
-const accOf = (x) => (x[1] ? S.accuracy(Array(x[1]).fill(x[0] / x[1])) : null);
 
+/** Partien eines Spielers → SkillRaw wie poolSkills (Verwerten = ahead aus skill-study.mjs) */
 function raw(gs) {
-	const a = { live: 0, blunders: 0, chances: 0, taken: 0 };
-	const ph = { opening: [0, 0], strategy: [0, 0], endgame: [0, 0] };
-	const per = { safety: [], tactics: [], opening: [], strategy: [], endgame: [] };
-	const cnt = { safety: 0, tactics: 0, opening: 0, strategy: 0, endgame: 0 };
-	for (const g of gs) {
-		for (const k of Object.keys(a)) a[k] += g[k];
-		for (const k of Object.keys(ph)) {
-			ph[k][0] += g[k][0];
-			ph[k][1] += g[k][1];
-			if (g[k][1] >= 5) per[k].push(accOf(g[k]));
-		}
-		if (g.live >= 10) per.safety.push((g.blunders / g.live) * 30);
-		if (g.chances >= 2) per.tactics.push((g.taken / g.chances) * 100);
-		for (const k of Object.keys(cnt)) cnt[k] += g.cnt[k];
-	}
-	const s = (value, n, perGame) => ({ value, n, perGame });
-	return {
-		games: gs.length,
-		perGameCount: Object.fromEntries(Object.keys(cnt).map((k) => [k, cnt[k] / gs.length])),
-		blunderShare: { opening: null, endgame: null },
-		safety: s(a.live ? (a.blunders / a.live) * 30 : null, a.live, per.safety),
-		tactics: s(a.chances ? (a.taken / a.chances) * 100 : null, a.chances, per.tactics),
-		opening: s(accOf(ph.opening), ph.opening[1], per.opening),
-		strategy: s(accOf(ph.strategy), ph.strategy[1], per.strategy),
-		endgame: s(accOf(ph.endgame), ph.endgame[1], per.endgame)
-	};
+	return S.poolSkills(
+		gs.map((g) => ({
+			live: g.live,
+			blunders: g.blunders,
+			chances: g.chances,
+			taken: g.taken,
+			opening: g.opening,
+			conversion: g.ahead ?? [0, 0],
+			endgame: g.endgame,
+			blunderLoss: { opening: 0, endgame: 0 },
+			cnt: {
+				safety: g.live,
+				tactics: g.chances,
+				opening: g.opening[1],
+				conversion: (g.ahead ?? [0, 0])[1],
+				endgame: g.endgame[1]
+			}
+		}))
+	);
 }
 
 const by = new Map();
@@ -99,11 +92,10 @@ for (const gs0 of by.values()) {
 		}),
 		{ moves: 0, tt: 0, ttLive: 0, ttBl: 0, live: 0, bl: 0, flagged: 0, used: 0, usedN: 0 }
 	);
-	const m = S.skillMirror(raw(gs), TABLE);
 	rows.push({
 		rating: gs.reduce((s, g) => s + g.rating, 0) / gs.length,
 		games: gs.length,
-		o: S.overallLevel(m, TABLE)?.elo ?? null,
+		o: S.overallLevel(raw(gs), TABLE)?.elo ?? null,
 		ttShare: c.moves ? c.tt / c.moves : 0,
 		flagRate: c.flagged / gs.length,
 		used10: c.usedN ? c.used / c.usedN : null,
@@ -234,7 +226,7 @@ console.log(
 		`nur Penta (alle ${rs.length}): Wertung ≈ ${b[0].toFixed(0)} + ${b[1].toFixed(3)} × Penta`
 	);
 	const lv = rows.filter((r) => r.o !== null && r.used10 !== null);
-	const blitz = (r) => 1149 + 0.564 * r.o - 3150 * r.used10;
+	const blitz = (r) => 567 + 0.857 * r.o - 2350 * r.used10;
 	if (speed === 'blitz' && lv.length) {
 		const b2 = fit(
 			lv.map((r) => [blitz(r)]),

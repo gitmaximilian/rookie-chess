@@ -5,15 +5,15 @@ import {
 	adviceFor,
 	collectSkills,
 	collectSkillsAdaptive,
-	eloFor,
-	FLOOR,
-	lossPerMoveAt,
 	MIN_SAMPLE,
 	mostlyBlunders,
 	MEAN_COUNT,
 	overallLevel,
-	scoreFor,
+	samplesNeeded,
+	sdAt,
 	shareAt,
+	skillEstimate,
+	TAU,
 	SKILL_TABLE,
 	SKILLS,
 	skillMirror,
@@ -44,101 +44,124 @@ const fools = (date: number): GameRow => ({
 	}
 });
 
-const sample = (value: number | null, n: number, perGame: number[] = []) => ({ value, n, perGame });
+const sample = (value: number | null, n: number) => ({ value, n });
 /** Rohdaten, die genau dem typischen Spieler einer Wertung entsprechen */
 const rawAt = (elo: number, p: Partial<SkillRaw> = {}): SkillRaw => ({
-	games: 20,
+	games: 30,
 	perGameCount: { ...MEAN_COUNT },
-	safety: sample(valueAt('safety', elo), 600, [2, 3, 4]),
-	tactics: sample(valueAt('tactics', elo), 60, [40, 60, 50]),
-	opening: sample(valueAt('opening', elo), 200, [70, 80, 75]),
-	strategy: sample(valueAt('strategy', elo), 200, [80, 85, 90]),
-	endgame: sample(valueAt('endgame', elo), 120, [70, 80, 75]),
+	safety: sample(valueAt('safety', elo), 700),
+	tactics: sample(valueAt('tactics', elo), 400),
+	opening: sample(valueAt('opening', elo), 280),
+	conversion: sample(valueAt('conversion', elo), 240),
+	endgame: sample(valueAt('endgame', elo), 1500),
 	blunderShare: { opening: 0.2, endgame: 0.2 },
 	...p
 });
 
 describe('Skill-Penta: Eichung', () => {
-	it('alle fünf Werte und Verluste sind monoton in der Wertung', () => {
+	it('alle fünf Werte und Verluste sind monoton in der Wertung, Rauschen positiv', () => {
 		for (let i = 1; i < SKILL_TABLE.length; i++) {
 			const a = SKILL_TABLE[i - 1];
 			const b = SKILL_TABLE[i];
 			expect(b.safety).toBeLessThanOrEqual(a.safety);
-			for (const k of ['tactics', 'opening', 'strategy', 'endgame'] as const)
+			for (const k of ['tactics', 'opening', 'conversion', 'endgame'] as const)
 				expect(b[k]).toBeGreaterThanOrEqual(a[k]);
-			for (const k of SKILLS) expect(b.lpm[k]).toBeLessThanOrEqual(a.lpm[k]);
+			for (const k of SKILLS) {
+				expect(b.lpm[k]).toBeLessThanOrEqual(a.lpm[k]);
+				expect(b.sd[k]).toBeGreaterThan(0);
+			}
 		}
 	});
 
-	it('Elo-Entsprechung und Umkehrung passen zusammen; außen begrenzt', () => {
-		expect(eloFor('safety', valueAt('safety', 1200))).toBeCloseTo(1200, -1);
-		expect(eloFor('opening', valueAt('opening', 1800))).toBeCloseTo(1800, -1);
-		expect(eloFor('safety', 0)).toBe(SKILL_TABLE.at(-1)!.r);
-		// unter dem ersten Band fortgeschrieben, nicht abgeschnitten – aber nie unter FLOOR
-		const below = eloFor('safety', SKILL_TABLE[0].safety + 0.3);
-		expect(below).toBeLessThan(SKILL_TABLE[0].r);
-		expect(below).toBeGreaterThan(FLOOR);
-		expect(eloFor('safety', 20)).toBe(FLOOR);
+	it('typischer Wert unter dem ersten Band fortgeschrieben, oben gedeckelt', () => {
+		expect(valueAt('safety', 400)).toBeGreaterThan(SKILL_TABLE[0].safety);
+		expect(valueAt('opening', 400)).toBeLessThan(SKILL_TABLE[0].opening);
+		expect(valueAt('opening', 3000)).toBe(SKILL_TABLE.at(-1)!.opening);
+		expect(sdAt('safety', 100)).toBe(SKILL_TABLE[0].sd.safety);
 	});
 
-	it('Mindestmengen aus dem Holdout (Produkt-Review 14.11.2026)', () => {
-		expect(MIN_SAMPLE).toEqual({
-			safety: 250,
-			tactics: 35,
-			opening: 60,
-			strategy: 150,
-			endgame: 80
-		});
+	it('gezeigt wird ab einem Fünftel eigener Messung – wo die Lichess-Werte flach sind, erst spät', () => {
+		expect(samplesNeeded('safety', 1000)).toBeLessThan(MIN_SAMPLE.safety * 3);
+		// Endspiel 1300–1500 flach: dort trennt es die Niveaus kaum
+		expect(samplesNeeded('endgame', 1400)).toBeGreaterThan(samplesNeeded('endgame', 800));
 	});
 
-	it('100 Punkte = Weltspitze (2800)', () => {
-		expect(scoreFor(2800)).toBe(100);
-		expect(scoreFor(1400)).toBe(50);
-	});
-
-	it('unter 1300 erklären Sicherheit und Taktik den Großteil des Abstands zum nächsten Band', () => {
+	it('unter 1300 erklären Sicherheit und Taktik den größten Teil des Abstands zum nächsten Band', () => {
 		const s = shareAt(1000);
-		expect(s.safety + s.tactics).toBeGreaterThan(0.6);
+		expect(s.safety + s.tactics).toBeGreaterThan(0.5);
 		expect(Object.values(s).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
 	});
 });
 
-describe('Skill-Penta: Spiegel', () => {
-	it('typischer 1100er: alle Ecken ≈ 1100, Gesamtniveau ≈ 1100', () => {
-		const v = skillMirror(rawAt(1100));
-		for (const x of v) expect(Math.abs(x.elo! - 1100)).toBeLessThanOrEqual(50);
-		expect(Math.abs(overallLevel(v)!.elo - 1100)).toBeLessThanOrEqual(50);
+describe('Skill-Penta: Schätzung', () => {
+	it('keine Sprünge, wo die Lichess-Werte über mehrere Bänder gleich sind', () => {
+		// Endspiel 1100–1500 fast flach: früher 77,6 % → 1106, 77,7 % → 1512
+		const prior = { mean: 1300, sd: TAU.endgame };
+		const a = skillEstimate('endgame', 77.2, 300, prior).mean;
+		const b = skillEstimate('endgame', 77.4, 300, prior).mean;
+		expect(Math.abs(a - b)).toBeLessThan(40);
+	});
+
+	it('mehr Partien: schmalerer Bereich und weiter weg vom Ausgangspunkt', () => {
+		const x = valueAt('safety', 800);
+		const prior = { mean: 1400, sd: TAU.safety };
+		const few = skillEstimate('safety', x, 60, prior);
+		const many = skillEstimate('safety', x, 900, prior);
+		expect(many.high - many.low).toBeLessThan(few.high - few.low);
+		expect(many.mean).toBeLessThan(few.mean);
+		expect(few.mean).toBeLessThan(1400);
+	});
+
+	it('typischer 1100er: alle Ecken und das Spielniveau ≈ 1100', () => {
+		const raw = rawAt(1100);
+		const v = skillMirror(raw);
+		expect(v.filter((x) => x.elo !== null).length).toBeGreaterThanOrEqual(4);
+		for (const x of v) if (x.elo !== null) expect(Math.abs(x.elo - 1100)).toBeLessThanOrEqual(100);
+		expect(Math.abs(overallLevel(raw)!.elo - 1100)).toBeLessThanOrEqual(75);
+	});
+
+	it('mit Wertung: jede Ecke startet dort, die Messung zieht sie weg', () => {
+		const raw = rawAt(1000);
+		const own = skillMirror(raw, SKILL_TABLE, 1500);
+		const s = own.find((x) => x.skill === 'safety')!;
+		expect(s.prior).toBe(1500);
+		expect(s.elo!).toBeLessThan(1500);
+		expect(s.elo!).toBeGreaterThan(950);
 	});
 
 	it('zu wenig Daten: Ecke leer, sagt was fehlt', () => {
 		const v = skillMirror(rawAt(1100, { endgame: sample(80, 25) }));
 		const eg = v.find((x) => x.skill === 'endgame')!;
-		expect(eg.score).toBeNull();
-		expect(eg.missing).toBe(55);
+		expect(eg.elo).toBeNull();
+		expect(eg.missing).toBe(eg.need - 25);
+		expect(eg.need).toBeGreaterThan(25);
+		expect(eg.missingGames).toBeGreaterThan(0);
 		const s = v.find((x) => x.skill === 'safety')!;
 		expect(s.low! <= s.elo! && s.high! >= s.elo!).toBe(true);
 	});
 
-	it('schwache Sicherheit senkt das Gesamtniveau und wird zum größten Hebel', () => {
-		const raw = rawAt(1300, { safety: sample(valueAt('safety', 700), 600, [4, 5, 6]) });
-		const v = skillMirror(raw);
-		const all = overallLevel(v)!;
+	it('schwache Sicherheit senkt das Spielniveau und wird zum größten Hebel', () => {
+		const raw = rawAt(1300, { safety: sample(valueAt('safety', 700), 700) });
+		const all = overallLevel(raw)!;
 		expect(all.elo).toBeLessThan(1300);
 		expect(all.elo).toBeGreaterThan(700);
-		const a = adviceFor(v, raw);
+		const a = adviceFor(skillMirror(raw), raw);
 		expect(a[0].skill).toBe('safety');
 		expect(a[0].gain).toBeGreaterThan(30);
+		expect(a[0].target).toBe(1600);
 		// keine Scheingenauigkeit: in 25er-Schritten
 		for (const x of a) expect(x.gain % 25).toBe(0);
-		// Gewinn folgt aus weniger verlorener Gewinnchance × eigener Zugzahl
-		const pts =
-			(lossPerMoveAt('safety', 700) - lossPerMoveAt('safety', a[0].target)) * MEAN_COUNT.safety;
-		expect(a[0].points).toBeCloseTo(pts, 0);
+	});
+
+	it('eine Ecke schon über dem Ziel bringt nichts', () => {
+		const raw = rawAt(1200, { opening: sample(valueAt('opening', 1900), 280) });
+		const a = adviceFor(skillMirror(raw), raw);
+		expect(a.find((x) => x.skill === 'opening')!.gain).toBe(0);
 	});
 
 	it('Eröffnung voller Patzer: Rat führt zur Sicherheit, nicht zum Kurs', () => {
 		const raw = rawAt(1100, {
-			opening: sample(valueAt('opening', 700), 200, [60, 70, 65]),
+			opening: sample(valueAt('opening', 700), 200),
 			blunderShare: { opening: 0.7, endgame: 0.1 }
 		});
 		expect(mostlyBlunders('opening', raw)).toBe(true);
@@ -146,36 +169,26 @@ describe('Skill-Penta: Spiegel', () => {
 		expect(mostlyBlunders('safety', raw)).toBe(false);
 		const a = adviceFor(skillMirror(raw), raw);
 		expect(a.find((x) => x.skill === 'opening')!.viaSafety).toBe(true);
-		expect(a.find((x) => x.skill === 'tactics')!.viaSafety).toBe(false);
+		expect(a.find((x) => x.skill === 'conversion')!.viaSafety).toBe(false);
 	});
 
-	it('wer kaum Endspiele spielt, gewinnt durch Endspieltraining wenig', () => {
-		const base = rawAt(1100, { endgame: sample(valueAt('endgame', 700), 200) });
-		const few = { ...base, perGameCount: { ...base.perGameCount, endgame: 1 } };
-		const many = { ...base, perGameCount: { ...base.perGameCount, endgame: 15 } };
-		const g = (r: SkillRaw) =>
-			adviceFor(skillMirror(r), r).find((x) => x.skill === 'endgame')!.gain;
-		expect(g(many)).toBeGreaterThan(g(few));
-	});
-
-	it('weniger als drei Ecken mit Daten: kein Gesamtniveau, keine Empfehlung', () => {
+	it('weniger als drei Ecken mit Daten: kein Spielniveau, keine Empfehlung', () => {
 		const raw = rawAt(1100, {
 			opening: sample(80, 1),
-			strategy: sample(80, 1),
+			conversion: sample(80, 1),
 			endgame: sample(80, 1)
 		});
-		const v = skillMirror(raw);
-		expect(overallLevel(v)).toBeNull();
-		expect(adviceFor(v, raw)).toEqual([]);
+		expect(overallLevel(raw)).toBeNull();
+		expect(adviceFor(skillMirror(raw), raw)).toEqual([]);
 	});
 
 	it('zu wenig Daten in den letzten 30 Partien: diese Ecke greift auf ältere Partien zurück', () => {
 		const games = Array.from({ length: 40 }, (_, i) => fools(i));
 		const raw = collectSkillsAdaptive(games);
 		expect(raw.games).toBe(30);
-		// Stellungsspiel hat hier nie Züge → erweitert auf alle 40 Partien
-		expect(raw.windowGames?.strategy).toBe(40);
-		expect(skillMirror(raw).find((v) => v.skill === 'strategy')!.games).toBe(40);
+		// Endspiel hat hier nie Züge → erweitert auf alle 40 Partien
+		expect(raw.windowGames?.endgame).toBe(40);
+		expect(skillMirror(raw).find((v) => v.skill === 'endgame')!.games).toBe(40);
 		// mit wenigen Partien bleibt alles beim Alten
 		expect(collectSkillsAdaptive(games.slice(0, 10)).windowGames).toBeUndefined();
 	});
@@ -190,5 +203,6 @@ describe('Skill-Penta: Spiegel', () => {
 		// fast der ganze Verlust in der Eröffnung ist der Patzer g4 (dazu das kleine f3)
 		expect(r.blunderShare.opening).toBeGreaterThan(0.8);
 		expect(r.blunderShare.endgame).toBeNull();
+		expect(r.conversion.n).toBe(0);
 	});
 });

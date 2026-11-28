@@ -1,44 +1,39 @@
 <script lang="ts">
 	/**
-	 * Skill-Penta: Fünfeck + Detailkarte + Empfehlung (lib/training/skills.ts).
-	 * Standardauswahl: die Ecke mit dem größten erwarteten Elo-Gewinn.
+	 * Skill-Penta (lib/training/skills.ts): Zielscheibe mit dem 1600-Ring, darunter die Ecken nach Lücke
+	 * sortiert. Antippen (Ecke oder Zeile) öffnet die Messung und den nächsten Schritt. Den einen Rat für
+	 * die größte Lücke nennt die Schwerpunkt-Karte darunter.
 	 */
 	import { resolve } from '$app/paths';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
-	import TrendingUp from '@lucide/svelte/icons/trending-up';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import SkillRadar from '#lib/ui/SkillRadar.svelte';
 	import {
 		valueAt,
 		SKILL_TABLE,
-		meanCountOf,
 		type SkillTable,
-		MIN_SAMPLE,
-		SKILLS,
 		type Advice,
 		type Skill,
 		type SkillValue
 	} from '#lib/training/skills.js';
+	import { GOAL } from '#lib/training/strength.js';
 	import { t } from '#lib/i18n/i18n.svelte.js';
 	import { eloFor } from '#lib/training/platforms.js';
 
 	let {
 		values,
 		advice,
-		overall,
+		rating = null,
 		blunderShare = { opening: null, endgame: null },
-		lever = true,
 		table = SKILL_TABLE,
 		chesscom = false
 	}: {
 		values: SkillValue[];
 		advice: Advice[];
-		overall: { elo: number; score: number } | null;
-		/** analysierte Partien, die einfließen */
-		/** Anteil der Patzer am Verlust in Eröffnung und Endspiel (collectSkills) */
+		/** deine Wertung in diesem Tempo (Lichess-Skala) – Ausgangspunkt jeder Ecke */
+		rating?: number | null;
+		/** Anteil der Patzer am Verlust in Eröffnung und Endspiel */
 		blunderShare?: { opening: number | null; endgame: number | null };
-		/** Hinweis auf den größten Hebel zeigen (im Coach übernimmt das die Schwerpunkt-Karte) */
-		lever?: boolean;
 		/** Eichung des gewählten Tempos (lib/training/skillTables.ts) */
 		table?: SkillTable;
 		/** nur Chess.com verknüpft: Elo-Angaben zusätzlich auf der Chess.com-Skala */
@@ -46,154 +41,142 @@
 	} = $props();
 
 	let chosen = $state<Skill | null>(null);
-	const selected = $derived<Skill>(chosen ?? advice[0]?.skill ?? 'safety');
-	const v = $derived(values.find((x) => x.skill === selected)!);
-	const top = $derived(advice[0] ?? null);
-	/** Anteil am Abstand zu Spielern 200 Elo über dir (aus Lichess-Daten) */
-	const bottom = $derived(table[0]?.r ?? 0);
-	const topR = $derived(table.at(-1)?.r ?? 0);
+	const lever = $derived(advice[0]?.gain ? advice[0].skill : null);
 
-	/** Messwert lesbar: Patzer mit einer Nachkommastelle, sonst ganze Prozent */
+	/** Liste: gemessene Ecken nach Abstand zu 1600 (Hebel zuerst), dann die offenen */
+	const rows = $derived(
+		[...values].sort((a, b) => {
+			if (a.skill === lever) return -1;
+			if (b.skill === lever) return 1;
+			if ((a.elo === null) !== (b.elo === null)) return a.elo === null ? 1 : -1;
+			return (a.elo ?? 0) - (b.elo ?? 0);
+		})
+	);
+	const MIN = 400;
+	const MAX = 2000;
+	const pos = (elo: number) => Math.max(0, Math.min(100, ((elo - MIN) / (MAX - MIN)) * 100));
+
+	const v = $derived(chosen ? values.find((x) => x.skill === chosen)! : null);
 	const fmt = (s: Skill, x: number) =>
 		s === 'safety'
 			? x.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 			: String(Math.round(x));
-	const unit = (s: Skill, x: number) => t(`skills.unit.${s}`, { v: fmt(s, x) });
-
-	const LEVELS = [800, 1200, 1600, 2000, 2800];
-	/** Eröffnung/Endspiel voller Patzer: dann führt der Rat zum Blunder-Check (lib/training/skills.ts) */
-	const viaSafety = $derived(advice.some((item) => item.skill === selected && item.viaSafety));
+	const viaSafety = $derived(advice.some((a) => a.skill === chosen && a.viaSafety));
 	const blunderPct = $derived(
-		selected === 'opening' || selected === 'endgame'
-			? Math.round((blunderShare[selected] ?? 0) * 100)
-			: 0
+		chosen === 'opening' || chosen === 'endgame' ? Math.round((blunderShare[chosen] ?? 0) * 100) : 0
 	);
-	const ctaSkill = $derived<Skill>(viaSafety ? 'safety' : selected);
-	/** fehlende Partien bis zur Mindestmenge – aus deinem eigenen Tempo (Züge je Partie), sonst Mittelwert */
-	const gamesMissing = $derived.by(() => {
-		const perGame = v.n > 0 && v.games > 0 ? v.n / v.games : meanCountOf(table)[selected];
-		return Math.max(1, Math.ceil(v.missing / Math.max(0.5, perGame)));
-	});
+	const ctaSkill = $derived<Skill>(viaSafety ? 'safety' : (chosen ?? 'safety'));
 
 	const HREF: Record<Skill, string> = {
 		safety: '/puzzles/safety',
 		tactics: '/puzzles',
 		opening: '/learn/openings',
-		strategy: '/learn/basics?set=positional',
+		conversion: '/puzzles?theme=crushing',
 		endgame: '/learn/endgame'
 	};
+	const pick = (s: Skill) => (chosen = chosen === s ? null : s);
 </script>
 
 <section class="penta" data-testid="skill-penta">
 	<header class="ph">
-		<div>
-			<h2>{t('skills.title')}</h2>
-			<p class="muted">{t('skills.subtitle')}</p>
-		</div>
-		{#if overall}
-			<div class="overall" title={t('skills.overallTitle')}>
-				<span class="mono-label">{t('skills.overall')}</span>
-				<b>{overall.score}<small>/100</small></b>
-				<span>{t('skills.overallFrom', { elo: eloFor(overall.elo, chesscom) })}</span>
-			</div>
-		{/if}
+		<h2>{t('skills.title')}</h2>
+		{#if rating}<span class="rating">{t('skills.rating', { elo: eloFor(rating, chesscom) })}</span
+			>{/if}
 	</header>
 
-	{#if lever && top && top.gain > 0}
-		<button class="lever" onclick={() => (chosen = top.skill)} data-testid="skill-lever">
-			<TrendingUp size={18} />
-			<span><b>{t('skills.lever', { name: t(`skills.name.${top.skill}`) })}</b></span>
-		</button>
-	{/if}
+	<div class="body">
+		<SkillRadar {values} selected={chosen} {lever} onSelect={pick} />
 
-	<SkillRadar {values} {selected} overall={overall?.score ?? null} onSelect={(s) => (chosen = s)} />
-
-	<!-- dieselbe Auswahl als Knöpfe (Tastatur, Screenreader, kleine Bildschirme) -->
-	<div class="chips" role="tablist" aria-label={t('skills.title')}>
-		{#each SKILLS as s (s)}
-			{@const x = values.find((y) => y.skill === s)!}
-			<button
-				role="tab"
-				aria-selected={selected === s}
-				class:on={selected === s}
-				onclick={() => (chosen = s)}>{t(`skills.name.${s}`)} <b>{x.score ?? '–'}</b></button
-			>
-		{/each}
+		<!-- dieselben Ecken als Liste: nach Lücke zu 1600, mit Bereich – auch für Tastatur und Screenreader -->
+		<ul class="gaps" aria-label={t('skills.gapList')}>
+			{#each rows as x (x.skill)}
+				<li>
+					<button
+						class="row"
+						class:hot={x.skill === lever}
+						class:on={chosen === x.skill}
+						aria-expanded={chosen === x.skill}
+						onclick={() => pick(x.skill)}
+						data-testid="skill-row-{x.skill}"
+					>
+						<span class="name">{t(`skills.name.${x.skill}`)}</span>
+						{#if x.elo !== null}
+							<span class="track" aria-hidden="true">
+								{#if x.low !== null && x.high !== null}
+									<i
+										class="band"
+										style:left="{pos(x.low)}%"
+										style:width="{pos(x.high) - pos(x.low)}%"
+									></i>
+								{/if}
+								<i class="fill" style:width="{pos(x.elo)}%"></i>
+								<i class="goal" style:left="{pos(GOAL)}%"></i>
+							</span>
+							<b class="num">{x.elo}</b>
+						{:else}
+							<!-- noch offen: statt Balken steht, was fehlt -->
+							<small class="open"
+								>{x.hidden ? '–' : t('skills.needGames', { n: x.missingGames })}</small
+							>
+						{/if}
+					</button>
+				</li>
+			{/each}
+		</ul>
 	</div>
 
-	<!-- im Coach (lever=false) erst nach Antippen: den nächsten Schritt nennt dort die Schwerpunkt-Karte -->
-	{#if lever || chosen}
-		<div class="detail card" role="tabpanel" data-testid="skill-detail">
-			<div class="d-head">
-				<h3>{t(`skills.name.${selected}`)}</h3>
-				{#if v.score !== null}
-					<span class="d-score"><b>{v.score}</b>/100</span>
-				{/if}
-			</div>
+	{#if v}
+		<div class="detail card" data-testid="skill-detail">
+			<h3>{t(`skills.name.${v.skill}`)}</h3>
+			<p class="d-what">{t(`skills.what.${v.skill}`)}</p>
 
-			<p class="d-what">{t(`skills.what.${selected}`)}</p>
-
-			{#if v.score !== null && v.value !== null}
-				<p class="d-you">{unit(selected, v.value)}</p>
-				<p class="d-elo muted">
-					{(v.elo ?? 0) <= bottom
-						? t('skills.eloEqLow', { elo: eloFor(bottom, chesscom) })
-						: (v.elo ?? 0) >= topR
-							? t('skills.eloEqHigh', { elo: eloFor(topR, chesscom) })
-							: t('skills.eloEq', { elo: eloFor(v.elo ?? 0, chesscom) })}
-					{#if v.low !== null && v.high !== null && v.high > v.low}
-						{t('skills.range', { low: v.low, high: v.high })}
-					{/if}
+			{#if v.elo !== null && v.value !== null}
+				<p class="d-you">
+					<span>{t(`skills.unit.${v.skill}`, { v: fmt(v.skill, v.value) })}</span>
+					<span class="d-ref"
+						>{t('skills.atGoal', { v: fmt(v.skill, valueAt(v.skill, GOAL, table)) })}</span
+					>
+				</p>
+				<p class="d-elo">
+					{t('skills.eloRange', {
+						elo: eloFor(v.elo, chesscom),
+						low: eloFor(v.low ?? v.elo, chesscom),
+						high: eloFor(v.high ?? v.elo, chesscom)
+					})}
 				</p>
 			{:else if v.hidden}
 				<p class="d-need" data-testid="skill-hidden">{t('skills.hiddenSpeed')}</p>
 			{:else}
-				<p class="d-need">
-					{t('skills.needMoreShort', { n: gamesMissing })}
-				</p>
+				<p class="d-need">{t('skills.needMoreShort', { n: v.missingGames })}</p>
 			{/if}
 
-			<!-- So sieht der Wert auf anderen Niveaus aus -->
-			<div class="scale" aria-label={t('skills.scaleLabel')}>
-				{#each LEVELS as lv (lv)}
-					<span class="lv" class:mine={v.elo !== null && Math.abs(v.elo - lv) < 200}>
-						<small>{lv === 2800 ? t('skills.eliteShort') : lv}</small>
-						<b>{fmt(selected, valueAt(selected, lv, table))}</b>
-					</span>
-				{/each}
-			</div>
-
-			<!-- genau ein nächster Schritt; alles Erklärende steht unter „Mehr dazu“ -->
 			<div class="next" data-testid="skill-next">
-				<span class="mono-label">{t('skills.next')}</span>
 				<p>
 					{#if viaSafety}
 						<span data-testid="skill-via-safety"
 							>{t('skills.viaSafetyShort', { pct: blunderPct })}</span
 						>
 					{:else}
-						{t(`skills.howShort.${selected}`)}
+						{t(`skills.howShort.${v.skill}`)}
 					{/if}
 				</p>
-				<div class="next-row">
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- HREF wird hier aufgelöst -->
-					<a class="btn" href={resolve(HREF[ctaSkill] as '/')}
-						>{t(`skills.cta.${ctaSkill}`)} <ArrowRight size={16} /></a
-					>
-				</div>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- HREF wird hier aufgelöst -->
+				<a class="btn small" href={resolve(HREF[ctaSkill] as '/')}
+					>{t(`skills.cta.${ctaSkill}`)} <ArrowRight size={15} /></a
+				>
 			</div>
 
 			<details class="more">
 				<summary>{t('skills.calcTitle')} <ChevronDown size={16} /></summary>
-				<p>{t(`skills.calc.${selected}`)}</p>
+				<p>{t(`skills.calc.${v.skill}`)}</p>
 				<p>
 					{t('skills.calcSample', {
 						games: v.games,
-						what: t(`skills.sample.${selected}`, { n: v.n }),
-						min: MIN_SAMPLE[selected]
+						what: t(`skills.sample.${v.skill}`, { n: v.n }),
+						min: v.need
 					})}
 				</p>
-				<p class="note">{t('skills.note')}</p>
+				<p class="note">{t(rating ? 'skills.noteRating' : 'skills.noteLevel')}</p>
 			</details>
 		</div>
 	{/if}
@@ -203,12 +186,12 @@
 	.penta {
 		display: flex;
 		flex-direction: column;
-		gap: 0.9rem;
+		gap: 0.6rem;
 	}
 
 	.ph {
 		display: flex;
-		align-items: flex-start;
+		align-items: baseline;
 		justify-content: space-between;
 		gap: 1rem;
 	}
@@ -217,122 +200,169 @@
 		font-size: 1.25rem;
 	}
 
-	.muted {
-		color: var(--text-2);
-		font-size: 0.88rem;
+	.rating {
+		font-family: var(--font-num);
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--tile-text-2, var(--text-2));
 	}
 
-	.overall {
+	.body {
 		display: flex;
 		flex-direction: column;
-		align-items: flex-end;
-		gap: 0.05rem;
-		flex: none;
+		gap: 0.4rem;
 	}
 
-	.overall b {
-		font-family: var(--font-num);
-		font-size: 1.6rem;
-		font-weight: 600;
+	/* breit: Bild links, Liste rechts */
+	@media (min-width: 760px) {
+		.body {
+			display: grid;
+			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+			align-items: center;
+			gap: 1.5rem;
+		}
 	}
 
-	.overall small {
-		font-size: 0.8rem;
-		color: var(--text-2);
-	}
-
-	.overall span:last-child {
-		font-family: var(--font-num);
-		font-size: 0.82rem;
-		color: var(--text-2);
-	}
-
-	.lever {
+	.gaps {
 		display: flex;
-		align-items: flex-start;
-		gap: 0.6rem;
+		flex-direction: column;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.row {
+		display: grid;
+		grid-template-columns: 6.6rem minmax(0, 1fr) 3.4rem;
+		align-items: center;
+		gap: 0.7rem;
 		width: 100%;
-		padding: 0.75rem 0.9rem;
-		border: 1.5px solid var(--c-coach);
-		border-radius: 16px;
-		background: color-mix(in srgb, var(--c-coach) 9%, transparent);
-		color: var(--text);
+		min-height: 44px;
+		padding: 0.25rem 0.5rem;
+		border: none;
+		border-radius: 12px;
+		background: none;
+		color: var(--tile-text, var(--text));
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
 	}
 
-	.lever > span {
-		display: flex;
-		flex-direction: column;
-		gap: 0.15rem;
+	.row.on {
+		background: color-mix(in srgb, var(--surface) 60%, transparent);
 	}
 
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		justify-content: center;
+	.row:focus-visible {
+		outline: 2px solid var(--tone-ink, var(--c-coach));
+		outline-offset: 1px;
 	}
 
-	.chips button {
-		min-height: 44px;
-		padding: 0.35rem 0.8rem;
-		border: 1.5px solid var(--line);
-		border-radius: 999px;
-		background: var(--surface);
-		color: var(--text-2);
-		font: inherit;
-		font-size: 0.86rem;
-		font-weight: 600;
-		cursor: pointer;
+	.name {
+		font-size: 0.9rem;
+		font-weight: 650;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
-	.chips button b {
+	.track {
+		position: relative;
+		height: 10px;
+		border-radius: 99px;
+		background: color-mix(in srgb, var(--surface) 65%, transparent);
+	}
+
+	.track i {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		border-radius: 99px;
+	}
+
+	.fill {
+		left: 0;
+		background: var(--tone-ink, var(--c-coach));
+	}
+
+	.band {
+		background: color-mix(in srgb, var(--tone-ink, var(--c-coach)) 30%, transparent);
+	}
+
+	.hot .fill {
+		background: var(--accent);
+	}
+
+	.hot .band {
+		background: color-mix(in srgb, var(--accent) 30%, transparent);
+	}
+
+	/* das Ziel: ein Strich bei 1600, wie der Ring im Bild */
+	.goal {
+		top: -4px !important;
+		bottom: -4px !important;
+		width: 2px;
+		margin-left: -1px;
+		border-radius: 1px !important;
+		background: var(--tile-text, var(--text));
+	}
+
+	.row b {
 		font-family: var(--font-num);
-		color: var(--text);
-		margin-left: 0.2rem;
+		font-size: 1rem;
+		font-weight: 600;
+		text-align: right;
+		font-variant-numeric: tabular-nums;
 	}
 
-	.chips button.on {
-		border-color: var(--c-coach);
-		color: var(--text);
-		background: color-mix(in srgb, var(--c-coach) 10%, var(--surface));
+	.hot b {
+		color: var(--accent-strong);
+	}
+
+	.open {
+		grid-column: 2 / -1;
+		white-space: nowrap;
+		font-size: 0.75rem;
+		font-weight: 500;
+		color: var(--tile-text-2, var(--text-2));
 	}
 
 	.detail {
 		display: flex;
 		flex-direction: column;
-		gap: 0.55rem;
-		padding: 1.1rem;
-	}
-
-	.d-head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
 		gap: 0.5rem;
-	}
-
-	.d-head h3 {
-		font-size: 1.15rem;
-	}
-
-	.d-score {
-		font-family: var(--font-num);
-		color: var(--text-2);
-	}
-
-	.d-score b {
-		font-size: 1.4rem;
+		padding: 1rem 1.1rem;
 		color: var(--text);
+	}
+
+	.detail h3 {
+		font-size: 1.1rem;
 	}
 
 	.d-what {
 		font-size: 0.9rem;
-		color: var(--text-2);
 		line-height: 1.4;
-		margin-top: -0.2rem;
+		color: var(--text-2);
+	}
+
+	.d-you {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.2rem 0.8rem;
+		font-family: var(--font-num);
+		font-size: 1.15rem;
+		font-weight: 650;
+	}
+
+	.d-ref {
+		font-size: 0.88rem;
+		font-weight: 500;
+		color: var(--text-2);
+	}
+
+	.d-elo {
+		font-size: 0.9rem;
+		color: var(--text-2);
 	}
 
 	.d-need {
@@ -340,84 +370,32 @@
 		color: var(--text-2);
 	}
 
-	.d-you {
-		font-family: var(--font-num);
-		font-size: 1.25rem;
-		font-weight: 700;
-	}
-
-	.d-elo {
-		font-size: 0.9rem;
-		margin-top: -0.35rem;
-	}
-
-	.scale {
-		display: grid;
-		grid-template-columns: repeat(5, minmax(0, 1fr));
-		gap: 0.3rem;
-		margin: 0.2rem 0;
-	}
-
-	.lv {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		padding: 0.4rem 0.2rem;
-		border-radius: 10px;
-		background: var(--surface-2);
-		min-width: 0;
-	}
-
-	.lv small {
-		font-size: 0.7rem;
-		color: var(--text-2);
-		white-space: nowrap;
-		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.lv b {
-		font-family: var(--font-num);
-		font-size: 0.95rem;
-	}
-
-	.lv.mine {
-		outline: 2px solid var(--c-coach);
-	}
-
-	/* der eine nächste Schritt */
 	.next {
 		display: flex;
-		flex-direction: column;
-		gap: 0.45rem;
-		padding: 0.8rem 0.9rem;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.6rem;
+		padding: 0.75rem 0.85rem;
 		border-radius: 14px;
-		background: color-mix(in srgb, var(--c-coach) 10%, transparent);
+		background: var(--surface-2);
 	}
 
 	.next p {
+		flex: 1 1 14rem;
 		font-weight: 600;
 		line-height: 1.35;
 	}
 
-	.next-row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 0.9rem;
-	}
-
-	/* Erklärungen nur auf Wunsch */
 	.more summary {
-		list-style: none;
+		display: flex;
+		align-items: center;
 		gap: 0.3rem;
+		min-height: 44px;
+		list-style: none;
 		cursor: pointer;
 		font-weight: 600;
 		color: var(--text-2);
-		min-height: 44px;
-		display: flex;
-		align-items: center;
 	}
 
 	.more summary::-webkit-details-marker {
@@ -433,14 +411,20 @@
 	}
 
 	.more p {
-		font-size: 0.9rem;
+		margin-top: 0.4rem;
+		font-size: 0.88rem;
 		line-height: 1.45;
 		color: var(--text-2);
-		margin-top: 0.45rem;
 	}
 
 	.more .note {
 		font-size: 0.76rem;
 		color: var(--text-3);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.more summary :global(svg) {
+			transition: none;
+		}
 	}
 </style>

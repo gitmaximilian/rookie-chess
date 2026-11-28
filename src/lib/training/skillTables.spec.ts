@@ -1,73 +1,44 @@
 import { describe, expect, it } from 'vitest';
-import { BLITZ_TABLE, BULLET_TABLE, tableFor } from './skillTables';
-import {
-	eloPerPointOf,
-	meanCountOf,
-	SKILL_TABLE,
-	SKILLS,
-	skillMirror,
-	overallLevel
-} from './skills';
-import { adviceFor, collectSkills } from './skills';
+import { BLITZ_TABLE, tableFor } from './skillTables';
+import { collectSkills, meanCountOf, overallLevel, SKILL_TABLE, SKILLS, tauOf } from './skills';
 
 describe('Eichung je Tempo', () => {
-	it('Rapid und Klassisch teilen die Rapid/Classical-Tabelle, Blitz und Bullet haben eigene', () => {
+	it('Rapid und Klassisch teilen die Rapid-Tabelle, Blitz hat eine eigene, Bullet rechnet mit Blitz', () => {
 		expect(tableFor('rapid')).toBe(SKILL_TABLE);
 		expect(tableFor('classical')).toBe(SKILL_TABLE);
 		expect(tableFor('blitz')).toBe(BLITZ_TABLE);
-		expect(tableFor('bullet')).toBe(BULLET_TABLE);
+		// Bullet: kein Penta (Zugqualität sagt die Wertung nicht voraus) – nur für die Rechnung im Hintergrund
+		expect(tableFor('bullet')).toBe(BLITZ_TABLE);
 	});
 
-	it.each([
-		['blitz', BLITZ_TABLE],
-		['bullet', BULLET_TABLE]
-	] as const)(
-		'%s: Bänder aufsteigend, Werte monoton (Sicherheit fallend, sonst steigend)',
-		(_, t) => {
-			expect(t.length).toBeGreaterThanOrEqual(10);
-			for (let i = 1; i < t.length; i++) {
-				expect(t[i].r).toBeGreaterThan(t[i - 1].r);
-				expect(t[i].safety).toBeLessThanOrEqual(t[i - 1].safety);
-				for (const k of ['tactics', 'opening', 'strategy', 'endgame'] as const)
-					expect(t[i][k]).toBeGreaterThanOrEqual(t[i - 1][k]);
-			}
+	it('Blitz: Bänder aufsteigend, Werte monoton, Rauschen positiv', () => {
+		const t = BLITZ_TABLE;
+		expect(t.length).toBeGreaterThanOrEqual(10);
+		for (let i = 1; i < t.length; i++) {
+			expect(t[i].r).toBeGreaterThan(t[i - 1].r);
+			expect(t[i].safety).toBeLessThanOrEqual(t[i - 1].safety);
+			for (const k of ['tactics', 'opening', 'conversion', 'endgame'] as const)
+				expect(t[i][k]).toBeGreaterThanOrEqual(t[i - 1][k]);
+			for (const k of SKILLS) expect(t[i].sd[k]).toBeGreaterThan(0);
 		}
-	);
+	});
 
-	it('jede Tabelle bringt eigene Zugzahlen und Elo-Wirkung mit', () => {
+	it('jede Tabelle bringt eigene Zugzahlen und Streuungen mit', () => {
 		expect(meanCountOf(BLITZ_TABLE)).not.toEqual(meanCountOf(SKILL_TABLE));
-		expect(eloPerPointOf(BULLET_TABLE)).not.toBe(eloPerPointOf(SKILL_TABLE));
-		for (const k of SKILLS) expect(meanCountOf(BULLET_TABLE)[k]).toBeGreaterThan(0);
+		for (const k of SKILLS) expect(tauOf(BLITZ_TABLE)[k]).toBeGreaterThan(0);
 	});
 
-	it('dieselben Messwerte ergeben je Tempo eine andere Elo-Entsprechung', () => {
+	it('dieselben Messwerte ergeben je Tempo ein anderes Spielniveau', () => {
 		const raw = collectSkills([]);
 		const fake = {
 			...raw,
 			games: 20,
-			safety: { value: 3, n: 600, perGame: [] },
-			tactics: { value: 50, n: 80, perGame: [] },
-			opening: { value: 82, n: 200, perGame: [] }
+			safety: { value: 3, n: 600 },
+			tactics: { value: 50, n: 80 },
+			opening: { value: 82, n: 200 }
 		};
-		const rapid = overallLevel(skillMirror(fake, SKILL_TABLE), SKILL_TABLE)!;
-		const bullet = overallLevel(skillMirror(fake, BULLET_TABLE), BULLET_TABLE)!;
-		expect(rapid.elo).not.toBe(bullet.elo);
-	});
-
-	it('Blitz: Taktik zählt im Gesamtniveau, wird aber nicht gezeigt und nicht empfohlen', () => {
-		const raw = collectSkills([]);
-		const fake = {
-			...raw,
-			games: 20,
-			safety: { value: 3, n: 600, perGame: [] },
-			tactics: { value: 40, n: 80, perGame: [] },
-			opening: { value: 82, n: 200, perGame: [] }
-		};
-		const m = skillMirror(fake, BLITZ_TABLE);
-		const tac = m.find((v) => v.skill === 'tactics')!;
-		expect(tac.hidden).toBe(true);
-		expect(tac.elo).not.toBeNull();
-		expect(adviceFor(m, fake, BLITZ_TABLE).some((a) => a.skill === 'tactics')).toBe(false);
-		expect(skillMirror(fake, SKILL_TABLE).some((v) => v.hidden)).toBe(false);
+		const rapid = overallLevel(fake, SKILL_TABLE)!;
+		const blitz = overallLevel(fake, BLITZ_TABLE)!;
+		expect(rapid.elo).not.toBe(blitz.elo);
 	});
 });
