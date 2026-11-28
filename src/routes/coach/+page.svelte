@@ -84,13 +84,6 @@
 		'missed-win': 'tactics',
 		'mate-missed': 'tactics'
 	};
-	const SKILL_HREF: Record<Skill, string> = {
-		safety: '/puzzles/safety',
-		tactics: '/puzzles',
-		opening: '/learn/openings',
-		conversion: '/puzzles?theme=crushing',
-		endgame: '/learn/endgame'
-	};
 
 	interface Data {
 		name: string;
@@ -353,30 +346,14 @@
 <CoachTabs active="overview" />
 
 {#snippet focusCard(data: Data)}
-	<!-- ein Ratgeber: zuerst die größte Lücke im Penta, dann die häufigste Fehlerart aus deinen Partien -->
+	<!-- die größte Lücke nennt das Penta oben; hier nur, was deine Partien zusätzlich zeigen -->
 	{@const lever = data.skillAdvice[0]?.gain ? data.skillAdvice[0] : null}
-	{@const leverItem = lever
-		? {
-				icon: Target,
-				title: t('coachTab.pentaLever', {
-					name: t(`skills.name.${lever.skill}`),
-					gain: lever.gain
-				}),
-				text: t(lever.viaSafety ? 'coachTab.pentaViaSafety' : `skills.howShort.${lever.skill}`),
-				href: resolve((lever.viaSafety ? SKILL_HREF.safety : SKILL_HREF[lever.skill]) as '/'),
-				cta: t(`skills.cta.${lever.viaSafety ? 'safety' : lever.skill}`),
-				c: 'var(--accent)'
-			}
-		: null}
-	{@const main = data.advice.find((a) => a.focus) ?? data.advice[0]}
-	{@const items = leverItem
-		? [leverItem, data.advice.find((a) => a.skill !== lever!.skill) ?? null]
-		: [main, data.advice.find((a) => a !== main) ?? null]}
+	{@const items = data.advice.filter((a) => !lever || a.skill !== lever.skill).slice(0, 2)}
 	{#if items[0]}
 		<section class="card block advice" data-testid="coach-focus">
-			<h2>{t('coachTab.focus')}</h2>
+			<h2>{t(lever ? 'coachTab.fromGames' : 'coachTab.focus')}</h2>
 			<ul>
-				{#each items.filter((x) => !!x) as a, i (i)}
+				{#each items as a, i (i)}
 					<li style:--c={a!.c} class:focus={i === 0}>
 						<span class="a-ico"><a.icon size={19} /></span>
 						<span class="a-text"><b>{a!.title}</b><span>{a!.text}</span></span>

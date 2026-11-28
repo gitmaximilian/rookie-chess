@@ -1408,8 +1408,7 @@ export const de: Shape<typeof en> = {
 		detailsSub: 'Penta, Schwerpunkt, Statistik'
 	},
 	coachTab: {
-		pentaLever: (p: P) => `Größte Lücke: ${p.name} (bis +${p.gain} Elo)`,
-		pentaViaSafety: 'Deine Verluste dort sind vor allem Patzer – zuerst der Blunder-Check.',
+		fromGames: 'Aus deinen Partien',
 		stageMore: 'Was auf deinem Niveau zählt',
 		focus: 'Dein Schwerpunkt',
 		eyebrow: 'Dein Coach',
@@ -1502,11 +1501,9 @@ export const de: Shape<typeof en> = {
 	skills: {
 		title: 'Dein Skill-Penta',
 		rating: (p: P) => `Wertung ${p.elo}`,
-		legendGap: 'fehlt bis 1600',
-		legendOpen: 'noch zu wenige Partien',
 		fewCorners:
 			'Noch zu wenige analysierte Partien für ein ganzes Bild – jede analysierte Partie füllt die Ecken.',
-		gapList: 'Fähigkeiten nach Lücke zu 1600',
+		answer: (p: P) => `Größte Lücke: ${p.name}`,
 		open: 'noch zu wenige Daten',
 		needGames: (p: P) =>
 			Number(p.n) > 40

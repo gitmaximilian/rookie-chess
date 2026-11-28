@@ -1349,8 +1349,7 @@ export const en = {
 		detailsSub: 'Penta, focus, statistics'
 	},
 	coachTab: {
-		pentaLever: (p: P) => `Biggest gap: ${p.name} (up to +${p.gain} Elo)`,
-		pentaViaSafety: 'Your losses there are mostly blunders – blunder check first.',
+		fromGames: 'From your games',
 		stageMore: 'What counts at your level',
 		focus: 'Your focus',
 		eyebrow: 'Your coach',
@@ -1439,11 +1438,9 @@ export const en = {
 	skills: {
 		title: 'Your skill penta',
 		rating: (p: P) => `Rating ${p.elo}`,
-		legendGap: 'Missing to 1600',
-		legendOpen: 'not enough data yet',
 		fewCorners:
 			'Too few analysed games for a full picture yet – every analysed game fills the corners.',
-		gapList: 'Skills by gap to 1600',
+		answer: (p: P) => `Biggest gap: ${p.name}`,
 		open: 'not enough data yet',
 		needGames: (p: P) =>
 			Number(p.n) > 40 ? 'many more games' : `${p.n} more ${Number(p.n) === 1 ? 'game' : 'games'}`,

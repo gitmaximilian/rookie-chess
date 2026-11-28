@@ -1,8 +1,7 @@
 <script lang="ts">
 	/**
-	 * Skill-Penta (lib/training/skills.ts): Zielscheibe mit dem 1600-Ring, darunter die Ecken nach Lücke
-	 * sortiert. Antippen (Ecke oder Zeile) öffnet die Messung und den nächsten Schritt. Den einen Rat für
-	 * die größte Lücke nennt die Schwerpunkt-Karte darunter.
+	 * Skill-Penta (lib/training/skills.ts): zuerst die Antwort – deine größte Lücke zu 1600 und ein Knopf –,
+	 * darunter das Fünfeck als ruhiger Beleg. Zahlen je Fähigkeit erst nach Antippen einer Ecke.
 	 */
 	import { resolve } from '$app/paths';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -41,26 +40,18 @@
 	} = $props();
 
 	let chosen = $state<Skill | null>(null);
-	const lever = $derived(advice[0]?.gain ? advice[0].skill : null);
 
-	/** Liste: gemessene Ecken nach Abstand zu 1600 (Hebel zuerst), dann die offenen */
-	const rows = $derived(
-		[...values].sort((a, b) => {
-			if (a.skill === lever) return -1;
-			if (b.skill === lever) return 1;
-			if ((a.elo === null) !== (b.elo === null)) return a.elo === null ? 1 : -1;
-			return (a.elo ?? 0) - (b.elo ?? 0);
-		})
-	);
-	const MIN = 400;
-	const MAX = 2000;
-	const pos = (elo: number) => Math.max(0, Math.min(100, ((elo - MIN) / (MAX - MIN)) * 100));
-
-	const measured = $derived(values.filter((x) => x.elo !== null).length);
 	const fmt = (s: Skill, x: number) =>
 		s === 'safety'
 			? x.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 			: String(Math.round(x));
+	const top = $derived(advice[0]?.gain ? advice[0] : null);
+	const topCta = $derived<Skill | null>(top ? (top.viaSafety ? 'safety' : top.skill) : null);
+	const topPct = $derived(
+		top && (top.skill === 'opening' || top.skill === 'endgame')
+			? Math.round((blunderShare[top.skill] ?? 0) * 100)
+			: 0
+	);
 	const viaSafety = $derived(advice.some((a) => a.skill === chosen && a.viaSafety));
 	const blunderPct = $derived(
 		chosen === 'opening' || chosen === 'endgame' ? Math.round((blunderShare[chosen] ?? 0) * 100) : 0
@@ -77,16 +68,12 @@
 	function pick(s: Skill) {
 		chosen = chosen === s ? null : s;
 		if (!chosen) return;
-		// aus dem Bild angetippt: die geöffnete Zeile in Sicht holen (ohne Sprung, wenn sie schon sichtbar ist)
-		const id = chosen;
+		// die Zahlen erscheinen unter dem Bild: in Sicht holen, ohne Sprung, wenn sie schon sichtbar sind
 		requestAnimationFrame(() =>
-			document
-				.querySelector(`[data-testid="skill-row-${id}"]`)
-				?.closest('li')
-				?.scrollIntoView({
-					block: 'nearest',
-					behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-				})
+			document.querySelector('[data-testid="skill-detail"]')?.scrollIntoView({
+				block: 'nearest',
+				behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+			})
 		);
 	}
 </script>
@@ -155,50 +142,33 @@
 	</header>
 
 	<div class="body">
-		<SkillRadar {values} selected={chosen} {lever} onSelect={pick} />
-
-		<!-- dieselben Ecken als Liste: nach Lücke zu 1600, mit Bereich – auch für Tastatur und Screenreader -->
-		<ul class="gaps" aria-label={t('skills.gapList')}>
-			{#each rows as x (x.skill)}
-				<li>
-					<button
-						class="row"
-						class:hot={x.skill === lever}
-						class:on={chosen === x.skill}
-						aria-expanded={chosen === x.skill}
-						onclick={() => pick(x.skill)}
-						data-testid="skill-row-{x.skill}"
-					>
-						<span class="name">{t(`skills.name.${x.skill}`)}</span>
-						{#if x.elo !== null}
-							<span class="track" aria-hidden="true">
-								{#if x.low !== null && x.high !== null}
-									<i
-										class="band"
-										style:left="{pos(x.low)}%"
-										style:width="{pos(x.high) - pos(x.low)}%"
-									></i>
-								{/if}
-								<i class="fill" style:width="{pos(x.elo)}%"></i>
-								<i class="goal" style:left="{pos(GOAL)}%"></i>
-							</span>
-							<b class="num">{x.elo}</b>
-						{:else}
-							<!-- noch offen: statt Balken steht, was fehlt -->
-							<small class="open"
-								>{x.hidden ? '–' : t('skills.needGames', { n: x.missingGames })}</small
+		<div class="lead">
+			{#if top && topCta}
+				<!-- die Antwort zuerst: eine Lücke, ein Satz, ein Knopf -->
+				<div class="answer" data-testid="skill-answer">
+					<p class="a-name">{t('skills.answer', { name: t(`skills.name.${top.skill}`) })}</p>
+					<p class="a-why">
+						{#if top.viaSafety}
+							<span data-testid="skill-via-safety"
+								>{t('skills.viaSafetyShort', { pct: topPct })}</span
 							>
+						{:else}
+							{t(`skills.howShort.${top.skill}`)}
 						{/if}
-					</button>
-					<!-- die Erklärung öffnet sich direkt unter der Zeile, nicht am Ende der Liste -->
-					{#if chosen === x.skill}{@render detailCard(x)}{/if}
-				</li>
-			{/each}
-		</ul>
+					</p>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- HREF wird hier aufgelöst -->
+					<a class="btn small" href={resolve(HREF[topCta] as '/')}
+						>{t(`skills.cta.${topCta}`)} <ArrowRight size={15} /></a
+					>
+				</div>
+			{:else if values.some((x) => x.n > 0)}
+				<p class="few" data-testid="penta-few">{t('skills.fewCorners')}</p>
+			{/if}
+			{#if chosen}{@render detailCard(values.find((x) => x.skill === chosen)!)}{/if}
+		</div>
+
+		<SkillRadar {values} selected={chosen} lever={top?.skill ?? null} onSelect={pick} />
 	</div>
-	{#if measured < 3 && values.some((x) => x.n > 0)}
-		<p class="few" data-testid="penta-few">{t('skills.fewCorners')}</p>
-	{/if}
 </section>
 
 <style>
@@ -215,13 +185,16 @@
 		gap: 1rem;
 	}
 
+	/* der Name tritt zurück: die Antwort darunter ist die Überschrift */
 	.ph h2 {
-		font-size: 1.25rem;
+		font-size: 0.95rem;
+		font-weight: 600;
+		color: var(--tile-text-2, var(--text-2));
 	}
 
 	.rating {
 		font-family: var(--font-num);
-		font-size: 0.9rem;
+		font-size: 0.85rem;
 		font-weight: 600;
 		color: var(--tile-text-2, var(--text-2));
 	}
@@ -236,124 +209,48 @@
 	@media (min-width: 760px) {
 		.body {
 			display: grid;
-			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 			align-items: start;
+			gap: 2rem;
 			gap: 1.5rem;
 		}
 	}
 
-	.gaps {
+	.answer {
 		display: flex;
 		flex-direction: column;
-		margin: 0;
-		padding: 0;
-		list-style: none;
+		align-items: flex-start;
+		gap: 0.35rem;
 	}
 
-	.row {
-		display: grid;
-		grid-template-columns: 6.6rem minmax(0, 1fr) 3.4rem;
-		align-items: center;
-		gap: 0.7rem;
-		width: 100%;
-		min-height: 44px;
-		padding: 0.25rem 0.5rem;
-		border: none;
-		border-radius: 12px;
-		background: none;
-		color: var(--tile-text, var(--text));
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-
-	.row.on {
-		background: color-mix(in srgb, var(--surface) 60%, transparent);
-	}
-
-	.row:focus-visible {
-		outline: 2px solid var(--tone-ink, var(--c-coach));
-		outline-offset: 1px;
-	}
-
-	.name {
-		font-size: 0.9rem;
+	.a-name {
+		font-family: var(--font-display);
+		font-size: 1.35rem;
 		font-weight: 650;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
 	}
 
-	.track {
-		position: relative;
-		height: 10px;
-		border-radius: 99px;
-		background: color-mix(in srgb, var(--surface) 65%, transparent);
-	}
-
-	.track i {
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		border-radius: 99px;
-	}
-
-	.fill {
-		left: 0;
-		background: var(--tone-ink, var(--c-coach));
-	}
-
-	.band {
-		background: color-mix(in srgb, var(--tone-ink, var(--c-coach)) 30%, transparent);
-	}
-
-	.hot .fill {
-		background: var(--accent);
-	}
-
-	.hot .band {
-		background: color-mix(in srgb, var(--accent) 30%, transparent);
-	}
-
-	/* das Ziel: ein Strich bei 1600, wie der Ring im Bild */
-	.goal {
-		top: -4px !important;
-		bottom: -4px !important;
-		width: 2px;
-		margin-left: -1px;
-		border-radius: 1px !important;
-		background: var(--tile-text, var(--text));
-	}
-
-	.row b {
-		font-family: var(--font-num);
-		font-size: 1rem;
-		font-weight: 600;
-		text-align: right;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.hot b {
-		color: var(--accent-strong);
-	}
-
-	.open {
-		grid-column: 2 / -1;
-		white-space: nowrap;
-		font-size: 0.75rem;
-		font-weight: 500;
+	.a-why {
+		margin-bottom: 0.25rem;
+		font-size: 0.92rem;
+		line-height: 1.4;
 		color: var(--tile-text-2, var(--text-2));
+	}
+
+	.lead {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
 	}
 
 	.few {
-		font-size: 0.85rem;
+		font-size: 0.9rem;
 		line-height: 1.4;
 		color: var(--tile-text-2, var(--text-2));
-		text-align: center;
 	}
 
 	.detail {
-		margin: 0.15rem 0 0.5rem;
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;

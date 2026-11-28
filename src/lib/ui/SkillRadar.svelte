@@ -156,18 +156,13 @@
 			</g>
 		{/each}
 	</svg>
-	<figcaption class="legend">
-		<span><i class="lg-gap"></i>{t('skills.legendGap')}</span>
-		{#if values.some((v) => !known(v))}<span><i class="lg-open"></i>{t('skills.legendOpen')}</span
-			>{/if}
-	</figcaption>
 </figure>
 
 <style>
 	.radar {
 		margin: 0 auto;
 		width: 100%;
-		max-width: 420px;
+		max-width: 320px;
 	}
 
 	svg {
@@ -299,39 +294,5 @@
 
 	.hot .lbl {
 		fill: var(--accent-strong);
-	}
-
-	.legend {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.25rem 1rem;
-		margin-top: 0.1rem;
-		font-size: 0.78rem;
-		color: var(--tile-text-2, var(--text-2));
-	}
-
-	.legend span {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-	}
-
-	.legend i {
-		display: inline-block;
-		width: 14px;
-		height: 10px;
-		border-radius: 3px;
-	}
-
-	.lg-gap {
-		background: color-mix(in srgb, var(--accent) 20%, transparent);
-		border: 2px solid var(--tile-text, var(--text));
-	}
-
-	.lg-open {
-		width: 10px !important;
-		border-radius: 50% !important;
-		border: 1.5px solid var(--tone-ink, var(--c-coach));
 	}
 </style>

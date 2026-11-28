@@ -70,11 +70,10 @@ test('Skill-Penta: Ecke antippen zeigt Messung, Vergleich und Training', async (
 	await expect(detail.getByText(/at most six pieces/)).toBeHidden();
 	await detail.getByText('How it is calculated').click();
 	await expect(detail.getByText(/at most six pieces/)).toBeVisible();
-	// dieselbe Auswahl über die Liste nach Lücke (Tastatur, Screenreader)
-	await page.getByTestId('skill-row-safety').click();
+	// andere Ecke: andere Zahlen; noch einmal antippen schließt
+	await page.getByTestId('skill-safety').dispatchEvent('click');
 	await expect(detail.getByRole('heading', { name: 'Safety' })).toBeVisible();
 	await expect(detail.getByRole('link', { name: 'Practise blunder check' })).toBeVisible();
-	// noch einmal antippen schließt
-	await page.getByTestId('skill-row-safety').click();
+	await page.getByTestId('skill-safety').dispatchEvent('click');
 	await expect(detail).toHaveCount(0);
 });
