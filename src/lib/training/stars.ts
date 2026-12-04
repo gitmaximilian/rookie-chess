@@ -7,6 +7,7 @@ import { BASICS, TACTICS } from '#lib/basics/lessons.js';
 import { LESSONS } from '#lib/endgames/lessons.js';
 import { COURSES } from '#lib/openings/courses.js';
 import { getCourseProgress, type LineResult } from '#lib/openings/progress.js';
+import { loadCards, openingLineStars } from '#lib/openings/learn.js';
 
 export type StarArea = 'basics' | 'tactics' | 'openings' | 'endgames';
 
@@ -25,6 +26,11 @@ export interface StarInput {
 	courseProgress: Record<string, Record<string, LineResult>>;
 	/** Endspiel-ID → Sterne (0–3) */
 	endgameStars: Record<string, number>;
+	/**
+	 * Sterne je Variante aus der aktuellen Festigkeit (`kurs/variante` → 0–3). Fehlt es,
+	 * zählt wie früher die beste Quote aus courseProgress.
+	 */
+	openingStars?: Record<string, number>;
 }
 
 /** Sterne einer gelernten Eröffnungsvariante nach Trefferquote beim ersten Versuch */
@@ -54,7 +60,14 @@ export function computeStars(i: StarInput): AreaStars[] {
 		},
 		{
 			area: 'openings',
-			earned: lines.reduce((s, x) => s + lineStars(i.courseProgress[x.c]?.[x.l]), 0),
+			earned: lines.reduce(
+				(s, x) =>
+					s +
+					(i.openingStars
+						? (i.openingStars[`${x.c}/${x.l}`] ?? 0)
+						: lineStars(i.courseProgress[x.c]?.[x.l])),
+				0
+			),
 			max: lines.length * 3
 		},
 		{
@@ -73,16 +86,18 @@ export function totalStars(areas: AreaStars[]): { earned: number; max: number } 
 }
 
 export async function loadStars(): Promise<AreaStars[]> {
-	const [basicsDone, tacticsDone, courseProgress, endgames] = await Promise.all([
+	const [basicsDone, tacticsDone, courseProgress, endgames, cards] = await Promise.all([
 		getSetting<string[]>('basicsDone', []),
 		getSetting<string[]>('tacticsDone', []),
 		getCourseProgress(),
-		db.endgames.toArray()
+		db.endgames.toArray(),
+		loadCards()
 	]);
 	return computeStars({
 		basicsDone,
 		tacticsDone,
 		courseProgress,
-		endgameStars: Object.fromEntries(endgames.map((e) => [e.id, e.stars]))
+		endgameStars: Object.fromEntries(endgames.map((e) => [e.id, e.stars])),
+		openingStars: openingLineStars(cards)
 	});
 }

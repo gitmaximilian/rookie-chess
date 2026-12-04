@@ -9,6 +9,7 @@ import {
 import { countDue } from './srs.js';
 import { themeStats, weakest } from './stats.js';
 import { getCourseProgress } from '#lib/openings/progress.js';
+import { countRepertoireDue, migrateLegacy } from '#lib/openings/learn.js';
 import { getProfile } from '#lib/onboarding/profile.js';
 import { getPuzzleRating } from './rating.js';
 import { isTargetGame, ratingAfter, targetRating } from '#lib/import/ratings.js';
@@ -65,6 +66,8 @@ export function needsSafety(strength: number | null, blundersPer30: number | nul
 }
 
 export async function loadPlanContext(): Promise<PlanContext> {
+	// Eröffnungsstand aus 0.15 übernehmen, bevor gezählt wird (wiederholbar ohne Wirkung)
+	await migrateLegacy().catch(() => 0);
 	const day = today();
 	const start = new Date();
 	start.setHours(0, 0, 0, 0);
@@ -94,7 +97,7 @@ export async function loadPlanContext(): Promise<PlanContext> {
 	return {
 		day,
 		dueReview: await countDue('puzzle'),
-		dueRepertoire: await countDue('repertoire'),
+		dueRepertoire: await countRepertoireDue(),
 		dueMistakes: await countDue('mistake'),
 		weakTheme: focus?.theme ?? null,
 		puzzlesToday: (await db.activity.get(day))?.puzzles ?? 0,

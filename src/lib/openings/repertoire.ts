@@ -1,18 +1,18 @@
 import { createEmptyCard } from 'ts-fsrs';
-import { db, addTombstone, type RepertoireNodeRow } from '#lib/db/db.js';
+import {
+	db,
+	addTombstone,
+	getSetting,
+	setSetting,
+	type RepertoireNodeRow,
+	type ReviewCardRow
+} from '#lib/db/db.js';
 import { Game, INITIAL_FEN } from '#lib/chess/game.js';
 import { COURSES, lineUcis } from './courses.js';
 
-export type Side = 'white' | 'black';
+import { fenKey, nodeId, type Side } from './keys.js';
 
-/** Stellung ohne Zugzähler – gleiche Stellung, gleicher Schlüssel */
-export function fenKey(fen: string): string {
-	return fen.split(' ').slice(0, 4).join(' ');
-}
-
-export function nodeId(color: Side, fen: string, uci: string): string {
-	return `${color}:${fenKey(fen)}:${uci}`;
-}
+export { fenKey, nodeId, type Side };
 
 export interface Starter {
 	id: string;
@@ -29,13 +29,15 @@ export const STARTERS: Starter[] = COURSES.map((c) => ({
 
 /**
  * Fügt eine Zugfolge ab der Grundstellung hinzu.
- * Eigene Züge bekommen eine sofort fällige Wiederholungskarte.
+ * Eigene Züge bekommen eine sofort fällige Wiederholungskarte – außer aus der Lern-Sitzung
+ * (`withCards = false`): Dort entsteht die Karte erst mit der ersten Bewertung.
  * @returns Anzahl neu angelegter eigener Züge
  */
 export async function addLine(
 	color: Side,
 	ucis: string[],
-	startFen = INITIAL_FEN
+	startFen = INITIAL_FEN,
+	withCards = true
 ): Promise<number> {
 	const g = new Game(startFen);
 	let added = 0;
@@ -57,13 +59,13 @@ export async function addLine(
 			createdAt: Date.now()
 		};
 		await db.repertoire.put(row);
-		if (mine) {
+		if (mine && withCards) {
 			await db.reviewCards.put({
 				id: `rep:${id}`,
 				kind: 'repertoire',
 				card: createEmptyCard(new Date()),
 				due: Date.now(),
-				data: { nodeId: id }
+				data: { nodeId: id, editor: true }
 			});
 			added++;
 		}
@@ -100,19 +102,29 @@ export async function movesAt(color: Side, fen: string): Promise<RepertoireNodeR
 		.toArray();
 }
 
-/** Entfernt einen Zug und alles, was nur über ihn erreichbar ist */
-export async function removeNode(node: RepertoireNodeRow): Promise<number> {
-	let removed = 0;
+export interface Removed {
+	nodes: RepertoireNodeRow[];
+	cards: ReviewCardRow[];
+}
+
+/**
+ * Entfernt einen Zug und alles, was nur über ihn erreichbar ist.
+ * Gibt die entfernten Zeilen zurück – für „Rückgängig“ statt einer Rückfrage vorher.
+ */
+export async function removeNodeUndoable(node: RepertoireNodeRow): Promise<Removed> {
+	const out: Removed = { nodes: [], cards: [] };
 	const queue: RepertoireNodeRow[] = [node];
 	const seen = new Set<string>();
 	while (queue.length) {
 		const n = queue.shift()!;
 		if (seen.has(n.id)) continue;
 		seen.add(n.id);
+		const card = await db.reviewCards.get(`rep:${n.id}`);
+		if (card) out.cards.push(card);
+		out.nodes.push(n);
 		await addTombstone('repertoire', n.id);
 		await db.repertoire.delete(n.id);
 		await db.reviewCards.delete(`rep:${n.id}`);
-		removed++;
 		const after = afterFen(n);
 		// Nur entfernen, wenn kein anderer Zug mehr in diese Stellung führt
 		const stillReached = await db.repertoire
@@ -120,7 +132,32 @@ export async function removeNode(node: RepertoireNodeRow): Promise<number> {
 			.count();
 		if (!stillReached) queue.push(...(await movesAt(n.color, after + ' 0 1')));
 	}
-	return removed;
+	return out;
+}
+
+export async function removeNode(node: RepertoireNodeRow): Promise<number> {
+	return (await removeNodeUndoable(node)).nodes.length;
+}
+
+/** „Rückgängig“: Züge und Karten zurück, Löschmarken weg (sonst löscht der Abgleich sie wieder) */
+export async function restoreRemoved(r: Removed): Promise<void> {
+	await db.repertoire.bulkPut(r.nodes);
+	if (r.cards.length) await db.reviewCards.bulkPut(r.cards);
+	const tomb = await getSetting<Record<string, Record<string, number>>>('tombstones', {});
+	const rep = { ...tomb.repertoire };
+	for (const n of r.nodes) delete rep[n.id];
+	await setSetting('tombstones', { ...tomb, repertoire: rep });
+}
+
+/** Notiz zu einem eigenen Zug speichern (leer = entfernen) */
+export async function setComment(id: string, comment: string): Promise<void> {
+	const node = await db.repertoire.get(id);
+	if (!node) return;
+	const c = comment.trim();
+	const next = { ...node };
+	if (c) next.comment = c;
+	else delete next.comment;
+	await db.repertoire.put(next);
 }
 
 /** Stellung nach dem Zug eines Knotens (als fenKey) */
@@ -141,4 +178,45 @@ export async function repertoireStats(color: Side): Promise<{ mine: number; due:
 		if (c && c.due <= now) due++;
 	}
 	return { mine: mineIds.length, due };
+}
+
+export interface TreeRow {
+	/** Züge ab der Ausgangsstellung bis zum Ende dieser Zeile (UCI) */
+	ucis: string[];
+	/** die Züge dieser Zeile */
+	moves: RepertoireNodeRow[];
+	/** Halbzüge vor dieser Zeile (ab der Ausgangsstellung) */
+	at: number;
+	/** Einrückung (Abzweig-Tiefe, höchstens 5) */
+	depth: number;
+}
+
+/**
+ * Variantenbaum für den Editor: gerade Strecken in einer Zeile, jeder Abzweig eine eingerückte
+ * Zeile darunter. Begrenzt, damit große Repertoires lesbar bleiben.
+ */
+export function variantTree(nodes: RepertoireNodeRow[], fromFen: string, max = 40): TreeRow[] {
+	const byFen = new Map<string, RepertoireNodeRow[]>();
+	for (const n of nodes) byFen.set(n.fen, [...(byFen.get(n.fen) ?? []), n]);
+	const rows: TreeRow[] = [];
+	const seen = new Set<string>();
+	const walk = (at: string, prefix: string[], depth: number) => {
+		if (seen.has(at)) return;
+		seen.add(at);
+		for (const k of byFen.get(at) ?? []) {
+			if (rows.length >= max) return;
+			const chain = [k];
+			let f = afterFen(k);
+			while (chain.length < 10 && byFen.get(f)?.length === 1 && !seen.has(f)) {
+				const n = byFen.get(f)![0];
+				chain.push(n);
+				f = afterFen(n);
+			}
+			const ucis = [...prefix, ...chain.map((c) => c.uci)];
+			rows.push({ ucis, moves: chain, at: prefix.length, depth });
+			walk(f, ucis, Math.min(depth + 1, 5));
+		}
+	};
+	walk(fromFen, [], 0);
+	return rows;
 }

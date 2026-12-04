@@ -26,7 +26,8 @@
 	--c-play-soft: #fbe4dc;
 	--c-puzzle: #5f4ee6;
 	--c-puzzle-soft: #e8e4ff;
-	--c-learn: #0e7a6b;
+	/* einen Hauch dunkler als früher (#0e7a6b): auf --c-learn-soft sonst knapp unter WCAG AA */
+	--c-learn: #0c7062;
 	--c-learn-soft: #d8f1ec;
 	--c-analysis: #d4900f;
 	--c-analysis-soft: #fbefd3;

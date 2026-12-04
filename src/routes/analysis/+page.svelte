@@ -26,6 +26,8 @@
 	import EvalBar from '#lib/ui/EvalBar.svelte';
 	import EvalGraph from '#lib/ui/EvalGraph.svelte';
 	import MoveList from '#lib/ui/MoveList.svelte';
+	import DeviationCard from '#lib/ui/openings/DeviationCard.svelte';
+	import { indexNodes, scanGame, type Deviation } from '#lib/openings/deviation.js';
 	import { db, addTombstone, type GameRow } from '#lib/db/db.js';
 	import { formatInterval, review } from '#lib/training/srs.js';
 	import { Game, sanForUci } from '#lib/chess/game.js';
@@ -83,6 +85,8 @@
 	// ── Einzelne Partie ──
 	let row = $state.raw<GameRow | null>(null);
 	let game = $state.raw<Game | null>(null);
+	/** erste Abweichung vom eigenen Repertoire (Transfer: Stelle sofort üben) */
+	let deviation = $state.raw<Deviation | null>(null);
 	let ply = $state(0);
 	// Die Stellung der Originalpartie bleibt der Rücksprungpunkt dieser Variante.
 	let variation = $state.raw<Game | null>(null);
@@ -845,6 +849,7 @@
 				? 'active'
 				: 'off';
 		game = Game.fromUciMoves(r.moves, r.startFen);
+		void findDeviation(r);
 		orientation = r.myColor;
 		ply = 0;
 		evals = r.analysis?.evals ?? [];
@@ -894,6 +899,17 @@
 	function go(p: number) {
 		variation = null;
 		ply = Math.max(0, Math.min(total - 1, p));
+	}
+
+	async function findDeviation(r: GameRow) {
+		deviation = null;
+		const nodes = await db.repertoire.filter((n) => n.color === r.myColor).toArray();
+		if (nodes.length)
+			deviation = scanGame(r.moves, r.myColor, indexNodes(nodes), r.startFen).deviation;
+	}
+
+	function practiseSpot(ids: string[]) {
+		goto(resolve(`/learn/openings?review=${encodeURIComponent(ids.join(','))}`));
 	}
 
 	function browse(p: number) {
@@ -1605,6 +1621,10 @@
 					>
 					<ChevronRight size={18} />
 				</a>
+			{/if}
+
+			{#if deviation && row && !variation}
+				<DeviationCard dev={deviation} color={row.myColor} onpractise={practiseSpot} />
 			{/if}
 
 			<div class="card moves-card">

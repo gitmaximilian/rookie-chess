@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '#lib/db/db.js';
+import { fenKey } from './keys';
 import { Game } from '#lib/chess/game.js';
 import {
 	STARTERS,
@@ -9,6 +10,10 @@ import {
 	hasStarter,
 	movesAt,
 	removeNode,
+	removeNodeUndoable,
+	restoreRemoved,
+	setComment,
+	variantTree,
 	repertoireStats,
 	afterFen
 } from './repertoire';
@@ -56,6 +61,51 @@ describe('Repertoire', () => {
 		const left = await db.repertoire.toArray();
 		expect(left.map((r) => r.san).sort()).toEqual(['d4', 'd5']);
 		expect(afterFen(left.find((r) => r.san === 'd4')!)).toContain(' b ');
+	});
+});
+
+describe('Löschen mit Rückgängig', () => {
+	it('entfernt mit Fortsetzung und stellt alles wieder her, auch ohne Löschmarke', async () => {
+		await addLine('white', ['e2e4', 'e7e5', 'g1f3']);
+		const [e4] = await movesAt('white', new Game().fen);
+		const removed = await removeNodeUndoable(e4);
+		expect(removed.nodes).toHaveLength(3);
+		expect(removed.cards).toHaveLength(2);
+		expect(await db.repertoire.count()).toBe(0);
+		await restoreRemoved(removed);
+		expect(await db.repertoire.count()).toBe(3);
+		expect(await db.reviewCards.count()).toBe(2);
+		const tomb = (await db.settings.get('tombstones'))?.value as {
+			repertoire?: Record<string, number>;
+		};
+		for (const n of removed.nodes) expect(tomb.repertoire?.[n.id]).toBeUndefined();
+	});
+
+	it('Notiz zu einem Zug', async () => {
+		await addLine('white', ['e2e4']);
+		const [e4] = await movesAt('white', new Game().fen);
+		await setComment(e4.id, '  Zentrum!  ');
+		expect((await db.repertoire.get(e4.id))?.comment).toBe('Zentrum!');
+		await setComment(e4.id, '');
+		expect((await db.repertoire.get(e4.id))?.comment).toBeUndefined();
+	});
+});
+
+describe('Variantenbaum', () => {
+	it('gerade Strecken in einer Zeile, Abzweige eingerückt', async () => {
+		await addLine('white', ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4']);
+		await addLine('white', ['e2e4', 'c7c5', 'g1f3']);
+		const nodes = await db.repertoire.toArray();
+		const rows = variantTree(nodes, fenKey(new Game().fen));
+		const flat = rows.map((r) => [r.moves.map((m) => m.san).join(' '), r.depth, r.at]);
+		expect(flat[0]).toEqual(['e4', 0, 0]);
+		expect(flat.slice(1)).toEqual(
+			expect.arrayContaining([
+				['e5 Nf3 Nc6 Bc4', 1, 1],
+				['c5 Nf3', 1, 1]
+			])
+		);
+		expect(rows.find((r) => r.moves[0].san === 'c5')?.ucis).toEqual(['e2e4', 'c7c5', 'g1f3']);
 	});
 });
 

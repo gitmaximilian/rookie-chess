@@ -87,7 +87,7 @@ function isotonic(xs, increasing) {
  */
 function deplateau(xs) {
 	const centers = [];
-	for (let i = 0; i < xs.length; ) {
+	for (let i = 0; i < xs.length;) {
 		let j = i;
 		while (j + 1 < xs.length && xs[j + 1] === xs[i]) j++;
 		centers.push({ at: (i + j) / 2, v: xs[i] });

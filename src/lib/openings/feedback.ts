@@ -57,3 +57,9 @@ export async function feedbackFor(
 		text: ex?.text ?? t('course.fb.dubiousText')
 	};
 }
+
+/** Stockfish-Vorschlag (Tiefe 12) für „Antwort ergänzen“ */
+export async function bestReply(fen: string, signal?: AbortSignal): Promise<string | null> {
+	const res = await engine.analyse({ fen, depth: 12, multipv: 1, signal });
+	return res.bestmove && res.bestmove !== '(none)' ? res.bestmove : null;
+}

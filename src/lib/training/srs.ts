@@ -10,11 +10,16 @@ const scheduler = fsrs({ enable_fuzz: true, request_retention: 0.9 });
  */
 const dayScheduler = fsrs({ enable_fuzz: true, request_retention: 0.9, enable_short_term: false });
 
-/** Kartenarten, die in Tagen statt Minuten wiederholt werden */
+/**
+ * Kartenarten, die in Tagen statt Minuten wiederholt werden. Eröffnungszüge gehören dazu:
+ * Die Kurzzeit-Lernphase (zeigen → mit Hilfe → frei) läuft in der Lern-Sitzung selbst,
+ * danach wird in Tagen wiederholt (Cepeda u. a. 2006).
+ */
 export const DAY_KINDS: ReadonlySet<ReviewCardRow['kind']> = new Set([
 	'puzzle',
 	'mistake',
-	'safety'
+	'safety',
+	'repertoire'
 ]);
 
 export type Recall = 'again' | 'hard' | 'good' | 'easy';
