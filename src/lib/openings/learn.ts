@@ -196,7 +196,16 @@ export async function migrateLegacy(): Promise<number> {
 			}
 		}
 	}
-	return n;
+	// Übrige nie geübte Karten stammen aus dem Editor oder „Stelle üben“ – sie bleiben
+	// wiederholbar, auch wenn der Zug zufällig in einem Kurs steht (sonst verschwänden sie)
+	const open = await db.reviewCards
+		.where('id')
+		.startsWith('rep:')
+		.filter((r) => r.card.reps === 0 && !reviewable(r))
+		.toArray();
+	for (const r of open)
+		await db.reviewCards.put({ ...r, data: { ...(r.data as RepCardData), editor: true } });
+	return n + open.length;
 }
 
 /** fällige Wiederholungen (dieselbe Zahl wie im Tagesplan) */

@@ -929,6 +929,7 @@ export const de: Shape<typeof en> = {
 		mistake: 'Der Fehler',
 		correctWas: 'Richtig ist',
 		yourTurn: 'Du bist dran',
+		questionKicker: 'Kurze Frage – tippe eine Antwort an',
 		question: 'Warum?',
 		afterMoves: (p: P) => `Nach ${p.moves}`,
 		startPos: 'Aus der Grundstellung',

@@ -475,7 +475,8 @@
 			return {
 				main: {
 					who: 'question',
-					label: t('ol.question'),
+					// Kicker sagt, was zu tun ist – die Frage selbst steht darunter (keine Doppelung)
+					label: t('ol.questionKicker'),
 					text: isAvoid ? t('ol.whyTrap', { san }) : t('ol.whyTitle', { san })
 				},
 				aside: null,

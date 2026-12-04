@@ -882,6 +882,7 @@ export const en = {
 		mistake: 'The mistake',
 		correctWas: 'The right move',
 		yourTurn: 'Your turn',
+		questionKicker: 'Quick question – tap an answer',
 		question: 'Why?',
 		afterMoves: (p: P) => `After ${p.moves}`,
 		startPos: 'From the starting position',

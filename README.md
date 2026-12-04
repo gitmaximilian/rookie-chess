@@ -2,7 +2,7 @@
 
 A chess trainer for beginners as a Progressive Web App for iPhone, iPad and Mac – completely free, offline-capable, no App Store, no account, no tracking. English and German.
 
-**Live:** https://rookie.maximilianauer.at · **Version:** 0.15.0
+**Live:** https://rookie.maximilianauer.at · **Version:** 0.16.0
 
 | Home                                                                                                                                                        | Coach                                                                                                                                                                                        | Play                                                                                                   | Game review                                                                                                                                   | Blunder check                                                                                            |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -18,7 +18,17 @@ A chess trainer for beginners as a Progressive Web App for iPhone, iPad and Mac 
 
 Screenshots use generated sample data (`scripts/screenshots/`), not real games.
 
-## What's new in 0.15.0
+## What's new in 0.16.0
+
+- **Openings in small parts:** every line is split into parts of at most five of your own moves, cut at natural breaks (castling, the end of a trap). Each part goes _watch_ (arrow and explanation together) → _with help_ (the piece to move is marked, an arrow after two misses) → _on your own_. Already know it? “I know this” skips straight to playing from memory.
+- **Mistakes are corrected on the spot:** a wrong move immediately shows the right one with the course's explanation; Stockfish only adds a note on whether your move was playable too, and never makes you wait. Then you play the right move yourself, and a part with a slip comes back once more at the end.
+- **Why?** After the guided round a short, skippable question asks why the key move is played – three explanations from the same course, one is right.
+- **Review in days, mixed across courses:** due moves come in sessions of up to ten, mixed from all courses and fairly across branches, each with the moves leading up to it and the line's name. Quick and right counts as good, slow or with help as hard, wrong comes back at the end. A summary shows what sat, what was shaky and when the next review is due.
+- **One next step:** the opening hub starts with “Today” – your due reviews (with minutes), otherwise the next part of the course you are learning, otherwise a course that fits your level with one sentence why. One tap to the first move.
+- **Your repertoire at a glance:** White, Black against 1.e4 and against 1.d4, each with how much of it sits, is still being learned or is shaky.
+- **From your games:** Rookie follows your imported and played games through your repertoire and shows the first place you left it – practise that spot right away, or let Stockfish add an answer to a move your opponent played that you had not prepared. The game review shows the same hint next to the move list.
+- **Course page and editor:** a progress ring, one “Continue learning” button and your lines as a path with honest status; ideas, plans and traps sit in tabs below. The editor shows your whole repertoire as a tree, keeps a note per move and deletes with _Undo_ instead of a confirmation dialog.
+- **Nothing lost:** lines learned before 0.16 are taken over as learned, and cards keep their history.
 
 - **Puzzles get a home:** the puzzle tab opens on an overview – your next puzzle with a preview and today's goal, review and mistakes, themes, and every mini-game grouped by what it trains (seeing the board, playing safe, speed) with your records. The solver itself moved to `/puzzles/train`; old links still work.
 - **Coordinates:** 30-second rounds to find or name squares (c3, d4, …), from White's or Black's side, with or without board labels. The target square appears on a plate in its own board colour; a wrong tap shows which square you hit. Records are kept per mode and side.
@@ -158,7 +168,7 @@ Rookie's goal: take beginners to **1600** – with methods that learning researc
 - **Chess basics** – 15 interactive lessons from zero
 - **Puzzles** – 38,400 puzzles from the free Lichess database, Glicko-2 rating, theme filter, puzzle of the day
 - **Endgame trainer** – 10 lessons against perfect tablebase play (two thirds of beginner games reach an endgame)
-- **Opening courses** – 14 openings and defences; learned lines go into your repertoire for spaced repetition
+- **Opening courses** – 14 openings and defences, learned in small parts (watch → with help → on your own, with a short “why?” question); mistakes are corrected on the spot with the course's explanation. Your repertoire is reviewed in days, mixed across courses with the moves leading up to each position, and the first place your own games left it becomes an exercise
 - **Linked accounts** – link your Lichess / Chess.com username, new games are imported and analysed automatically
 - **Optional account** – passkey sign-in, sync across devices; export and delete at any time
 - Light/dark mode, English/German, board themes and piece sets, sounds, backup export/import (restoring merges – nothing is lost), works offline, no tracking – all measurements stay on your device

@@ -148,3 +148,41 @@ Gestaltungsregeln: Die bestehende Pastell-Sprache bleibt (Bricolage Grotesque, I
 - Warte nach dem Merge auf den Cloudflare-Deploy. Prüfe dann live auf https://rookie.maximilianauer.at: Die neue Version wird ausgeliefert (__APP_VERSION__ bzw. Über-Seite zeigt 0.16.0; der Service Worker kann cachen, deshalb einen frischen Browser-Kontext nehmen). Prüfe /learn/openings und eine Lern-Sitzung mobil, mache einen Live-Screenshot und schau ihn dir an. Wenn live etwas kaputt ist: sofort beheben, erneut deployen, erneut prüfen.
 - Melde am Ende kurz auf Deutsch: was jetzt anders ist (mit Bildern vorher/nachher), welche Tests laufen, den Link zum PR, den Live-Link und was bewusst offen geblieben ist.
 ```
+
+## 7. Umgesetzt / Abweichungen vom Plan (Rookie 0.16.0)
+
+### Umgesetzt
+
+- **Lernkern** als reine, getestete Module unter `src/lib/openings/`: `chunks.ts` (Häppchen mit höchstens 5 eigenen Zügen, Grenzen bevorzugt nach der Rochade, nicht mitten in einem Schlagabtausch), `status.ts` (neu / im Lernen / sitzt / wackelig aus FSRS), `queue.ts` (gemischte Warteschlange, höchstens 10 Karten, Kontext, automatische Bewertung), `deviation.ts` (erste Abweichung einer Partie), `why.ts` („Warum?“-Frage), `today.ts` („Heute“), `learn.ts` (Datenbank-Anbindung, Übernahme alter Daten). Jedes Modul hat eine `*.spec.ts`.
+- **Lern-Sitzung** (`LearnSession.svelte`): Zeigen → mit Hilfe → Warum? → frei → Bilanz, mit „Kenne ich schon“, Tastatur und genau einer Coach-Karte (`CoachCard.svelte`).
+- **Kursseite** mit Fortschrittsring, „Weiter lernen“, Varianten als Weg mit Status und Häppchen, Ideen/Pläne/Fallen als Tabs.
+- **Hub** mit „Heute“, „Mein Repertoire“, „Aus deinen Partien“, Kurs-Umschalter und „Eigene Züge“. `?train=due` startet die neue Wiederholung, `?review=<Karten>` übt eine bestimmte Stelle (Link aus der Partieanalyse).
+- **Wiederholung** (`ReviewSession.svelte`) mit Kontext, Variantenname, Wiederholung falscher Karten am Ende und Bilanz.
+- **Partieanalyse**: Hinweis auf die erste Abweichung über der Zugliste, mit „Stelle üben“ bzw. „Antwort ergänzen“ (Stockfish, Tiefe 12, mit Notiz).
+- **Editor** als eigene Seite `/learn/openings/edit`: Variantenbaum des ganzen Repertoires (aktueller Weg markiert), Notiz je eigenem Zug, Löschen mit Rückgängig statt `confirm()`, Bedienknöpfe 44 px hoch.
+
+### Abweichungen und Gründe
+
+- **Karten je Zug statt je Häppchen.** FSRS-Karten bleiben pro eigenem Zug (`rep:<Knoten>`); Häppchen und Varianten leiten ihren Status nur daraus ab. So bleiben Sync, Merge und alte Karten unverändert gültig – ein Dexie-Versionssprung war nicht nötig. Die faire Wahl an Verzweigungen ergibt sich von selbst: jede Abzweigung ist eine eigene Karte mit eigenem Kontext, statt dass das Training an einer Stelle `mine[0]` nimmt.
+- **Lernphase in der Sitzung, Wiederholung in Tagen.** `repertoire` steht jetzt in `DAY_KINDS`. Die kurzen Lernschritte (Zeigen, Hilfe, frei, Wiederholung eines verpatzten Häppchens) passieren innerhalb der Sitzung; nur das Ergebnis des freien Durchgangs wird bewertet. Weil ts-fsrs bei „again“ ohne Kurzzeitplanung keinen Relearning-Zustand setzt, speichert die Karte den letzten Abruf (`data.last`) – daraus kommt „wackelig“.
+- **„Warum?“ kommt nach der Hilfe-Runde**, nicht nach dem freien Durchgang: Die Begründung ist dann noch frisch (Selbsterklärung), und der freie Abruf danach testet das Gedächtnis ohne Unterbrechung.
+- **Fallen „vermeiden“** werden nur gezeigt und mit einer Warum-Frage zum Fehlerzug abgeschlossen; nachgespielt wird der Fehler nicht (man soll ihn sich ja nicht einprägen). Gelernte Fallen stehen in der Einstellung `trapsLearned`.
+- **`courseProgress` wird weiter geschrieben**, sobald eine ganze Variante gelernt ist. Tagesplan, Sterne und ältere Geräte lesen es weiter; die neuen Seiten nutzen den Kartenstatus.
+- **Alte Daten:** `migrateLegacy()` bewertet die eigenen Züge aller früher gelernten Varianten einmal als „good“ zum Lerndatum (nie bewertete Karten aus 0.15 wären sonst alle sofort fällig gewesen). Bereits geübte Karten bleiben unberührt; zweimal ausführen ändert nichts.
+- **Editor-Züge sind sofort wiederholbar** (Vermerk `editor: true`), auch wenn sie mit einem Kurszug zusammenfallen. Kurszüge erscheinen erst in der Wiederholung, wenn ihr Häppchen gelernt ist.
+- **„Antwort ergänzen“** legt den Stockfish-Zug als neue, sofort fällige Karte an; die Notiz „von Stockfish vorgeschlagen“ steht im Editor und lässt sich ändern.
+- **Empfehlung:** zuerst Weiß, dann gegen 1.e4, dann gegen 1.d4 – jeweils der anspruchsvollste Kurs, der zur Stufe aus `levelFor()` passt. Auf der Seite gibt es nur noch ein „Hier starten“ (vorher drei).
+- **Häppchen-Schnitt:** Statt fester 4er-Blöcke teilt `splitOwn` gleichmäßig und verschiebt die Grenze um höchstens einen Zug, wenn danach eine Rochade folgt oder ein Schlagabtausch zerrissen würde.
+
+### Zusätzliche Funde beim Bauen
+
+- Im alten „Ansehen“ zeigte der Pfeil schon den nächsten Zug, während die Karte noch den vorigen erklärte – jetzt zeigen Pfeil und Text immer denselben Zug.
+- Die alte Kursseite hatte mehrere rote Primärknöpfe (einen pro Variante plus „Los geht's“); jetzt gibt es einen.
+- `MiniBoard` lud die Brett-Grafik vor `chessground.base.css`, wodurch die Felder auf vier Riesenfelder skaliert wurden; `board.css` setzt die Größe jetzt mit höherer Spezifität.
+- Im Editor lasen Zugliste und Speichern einen abgeleiteten Wert, der erst im nächsten Takt nachzog – der letzte Zug wurde nicht gespeichert. Gespeichert wird jetzt direkt aus der Partie, nacheinander.
+
+### Bewusst offen
+
+- Die WebKit-Projekte der e2e-Konfiguration (`iphone`, `mac-safari`) laufen in der Bau-Umgebung nicht (kein WebKit installiert); die Tests liefen dort mit Chromium in Desktop- und iPhone-Größe.
+- Abweichungen werden nur ab der Grundstellung gesucht (keine Partien mit eigener Startstellung).
+- Kein eigener Abschnitt „typische Fehler“ je Variante: die Kurse enthalten dafür noch keine Daten; die Warum-Frage und die Korrektur mit Kursnotiz übernehmen das vorerst.

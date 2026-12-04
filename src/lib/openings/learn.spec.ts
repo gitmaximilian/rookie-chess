@@ -127,6 +127,18 @@ describe('Übernahme alter Daten (bis 0.15)', () => {
 		expect(cards.get(own!.id)!.card.reps).toBe(3);
 		expect(await migrateLegacy()).toBe(0);
 	});
+
+	it('eigene Züge aus 0.15 bleiben wiederholbar, auch wenn sie in einem Kurs stehen', async () => {
+		// 1…c6 steht auch im Caro-Kann-Kurs; damals ohne Vermerk angelegt
+		await addLine('black', ['e2e4', 'c7c6']);
+		const [row] = await db.reviewCards.toArray();
+		await db.reviewCards.put({ ...row, data: { nodeId: (row.data as { nodeId: string }).nodeId } });
+		expect(await countRepertoireDue()).toBe(0);
+		expect(await migrateLegacy()).toBe(1);
+		expect(await countRepertoireDue()).toBe(1);
+		expect((await loadReviewQueue())[0].san).toBe('c6');
+		expect(await migrateLegacy()).toBe(0);
+	});
 });
 
 describe('Mein Repertoire', () => {

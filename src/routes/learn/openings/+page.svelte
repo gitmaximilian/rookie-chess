@@ -634,7 +634,7 @@
 	}
 
 	.lvl.l3 {
-		color: var(--c-play);
+		color: var(--tile-play-ink);
 		background: var(--c-play-soft);
 	}
 

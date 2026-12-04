@@ -14,7 +14,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import CornerDownRight from '@lucide/svelte/icons/corner-down-right';
 	import Board from '#lib/ui/board/Board.svelte';
-	import { Game } from '#lib/chess/game.js';
+	import { Game, INITIAL_FEN } from '#lib/chess/game.js';
 	import { figurine } from '#lib/chess/notation.js';
 	import { db, type RepertoireNodeRow } from '#lib/db/db.js';
 	import {
@@ -39,6 +39,8 @@
 	let here = $state.raw<RepertoireNodeRow[]>([]);
 	let all = $state.raw<RepertoireNodeRow[]>([]);
 	let openingsReady = $state(0);
+	// für Tests: Seite ist hydriert und hat das Repertoire geladen
+	let loaded = $state(false);
 	// raw: Zeilen gehen unverändert zurück in die Datenbank (Proxys lassen sich nicht speichern)
 	let undo = $state.raw<{ removed: Removed; san: string } | null>(null);
 	let undoTimer: ReturnType<typeof setTimeout> | undefined;
@@ -47,6 +49,7 @@
 	const lastMove = $derived.by(() => (void v, game.lastMove));
 	const turn = $derived.by(() => (void v, game.turn));
 	const dests = $derived.by(() => (void v, game.dests()));
+	const plies = $derived.by(() => (void v, game.ply));
 	const ucis = $derived.by(() => (void v, game.moves.map((m) => m.uci)));
 	const pathMoves = $derived.by(() => (void v, [...game.moves]));
 	const opening = $derived.by(() => (void openingsReady, openingFor(ucis)));
@@ -59,28 +62,45 @@
 			.map((c) => ({ ...c, san: sanOf(c.uci) }));
 	});
 
-	/** Variantenbaum ab der aktuellen Stellung */
+	/**
+	 * Variantenbaum des ganzen Repertoires dieser Farbe – Überblick bleibt, egal wo man gerade
+	 * steht; Zeilen auf dem aktuellen Weg sind markiert.
+	 */
 	const tree = $derived.by(() => {
 		void v;
-		return variantTree(all, fenKey(game.fen)).map((r) => ({
-			...r,
-			text: r.moves
-				.map((n, i) => {
-					const p = game.ply + r.at + i;
-					const no = p % 2 === 0 ? `${p / 2 + 1}.` : i === 0 ? `${(p + 1) / 2}…` : '';
-					return no + figurine(n.san);
-				})
-				.join(' ')
-		}));
+		const cur = game.moves.map((m) => m.uci);
+		return variantTree(all, fenKey(INITIAL_FEN)).map((r) => {
+			const n = Math.min(cur.length, r.ucis.length);
+			return {
+				...r,
+				on: cur.length > r.at && cur.slice(0, n).join() === r.ucis.slice(0, n).join(),
+				text: r.moves
+					.map((m, i) => {
+						const p = r.at + i;
+						const no = p % 2 === 0 ? `${p / 2 + 1}.` : i === 0 ? `${(p + 1) / 2}…` : '';
+						return no + figurine(m.san);
+					})
+					.join(' ')
+			};
+		});
 	});
 
 	function sanOf(uci: string): string {
 		return Game.fromUciMoves(ucis, game.startFen).play(uci)?.san ?? uci;
 	}
 
+	// Speichern nacheinander; nur das jüngste Laden zählt (schnelles Ziehen überholt sonst)
+	let saving: Promise<void> = Promise.resolve();
+	let seq = 0;
+
 	async function load() {
-		all = await db.repertoire.filter((n) => n.color === color).toArray();
-		here = await movesAt(color, game.fen);
+		const my = ++seq;
+		const a = await db.repertoire.filter((n) => n.color === color).toArray();
+		const h = await movesAt(color, game.fen);
+		if (my !== seq) return;
+		all = a;
+		here = h;
+		loaded = true;
 		v++;
 	}
 
@@ -97,8 +117,11 @@
 		const mv = game.play(uci);
 		if (!mv) return void v++;
 		sound.move(!!mv.captured, game.isCheck);
-		await addLine(color, ucis);
-		await load();
+		v++;
+		// Zugfolge direkt aus der Partie: abgeleitete Werte folgen erst nach dem nächsten Takt
+		const line = game.moves.map((m) => m.uci);
+		saving = saving.then(() => addLine(color, line)).then(load);
+		await saving;
 	}
 
 	function back(n = 1) {
@@ -108,7 +131,7 @@
 	}
 
 	function jump(row: TreeRow) {
-		game = Game.fromUciMoves([...ucis, ...row.ucis], game.startFen);
+		game = Game.fromUciMoves(row.ucis);
 		void load();
 	}
 
@@ -156,7 +179,7 @@
 	><ArrowLeft size={18} /> {t('openings.title')}</a
 >
 
-<div class="arena">
+<div class="arena" data-ready={loaded || undefined}>
 	<div class="board-col">
 		<Board
 			{fen}
@@ -172,14 +195,11 @@
 			<button
 				class="hit44"
 				onclick={() => back(game.ply)}
-				disabled={!game.ply}
+				disabled={!plies}
 				aria-label={t('openings.toStart')}><ChevronsLeft size={20} /></button
 			>
-			<button
-				class="hit44"
-				onclick={() => back(1)}
-				disabled={!game.ply}
-				aria-label={t('common.back')}><ChevronLeft size={20} /></button
+			<button class="hit44" onclick={() => back(1)} disabled={!plies} aria-label={t('common.back')}
+				><ChevronLeft size={20} /></button
 			>
 			<p class="path" aria-live="polite">
 				{#each pathMoves as m, i (i)}{#if i % 2 === 0}<span class="no">{i / 2 + 1}.</span
@@ -246,6 +266,8 @@
 						<li style:--d={r.depth}>
 							<button
 								class="row"
+								class:on={r.on}
+								aria-current={r.on ? 'step' : undefined}
 								onclick={() => jump(r)}
 								aria-label={t('ol.goTo', { san: r.text })}
 							>
@@ -487,7 +509,7 @@
 		display: block;
 		width: calc(100% - 1.2rem);
 		margin: 0 0.6rem 0.6rem;
-		min-height: 40px;
+		min-height: 44px;
 		padding: 0 0.7rem;
 		border: 1px solid var(--line);
 		border-radius: 10px;
@@ -531,6 +553,12 @@
 		font-weight: 600;
 		text-align: left;
 		cursor: pointer;
+	}
+
+	/* Zeilen auf dem aktuellen Weg */
+	.row.on {
+		background: var(--c-learn-soft);
+		color: var(--c-learn);
 	}
 
 	.row :global(svg) {
