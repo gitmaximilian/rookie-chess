@@ -6,7 +6,7 @@ import type { Chess } from 'chessops/chess';
 import { positionFromFen, INITIAL_FEN } from '#lib/chess/game.js';
 import { figurineText } from '#lib/chess/notation.js';
 import { i18n, t } from '#lib/i18n/i18n.svelte.js';
-import type { Side } from './repertoire.js';
+import type { Side } from './keys.js';
 
 /** Stellung ohne Zugzähler (wie repertoire.fenKey – hier dupliziert gegen zyklische Importe) */
 const fenKey = (fen: string) => fen.split(' ').slice(0, 4).join(' ');

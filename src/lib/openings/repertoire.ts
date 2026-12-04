@@ -3,16 +3,9 @@ import { db, addTombstone, type RepertoireNodeRow } from '#lib/db/db.js';
 import { Game, INITIAL_FEN } from '#lib/chess/game.js';
 import { COURSES, lineUcis } from './courses.js';
 
-export type Side = 'white' | 'black';
+import { fenKey, nodeId, type Side } from './keys.js';
 
-/** Stellung ohne Zugzähler – gleiche Stellung, gleicher Schlüssel */
-export function fenKey(fen: string): string {
-	return fen.split(' ').slice(0, 4).join(' ');
-}
-
-export function nodeId(color: Side, fen: string, uci: string): string {
-	return `${color}:${fenKey(fen)}:${uci}`;
-}
+export { fenKey, nodeId, type Side };
 
 export interface Starter {
 	id: string;
@@ -29,13 +22,15 @@ export const STARTERS: Starter[] = COURSES.map((c) => ({
 
 /**
  * Fügt eine Zugfolge ab der Grundstellung hinzu.
- * Eigene Züge bekommen eine sofort fällige Wiederholungskarte.
+ * Eigene Züge bekommen eine sofort fällige Wiederholungskarte – außer aus der Lern-Sitzung
+ * (`withCards = false`): Dort entsteht die Karte erst mit der ersten Bewertung.
  * @returns Anzahl neu angelegter eigener Züge
  */
 export async function addLine(
 	color: Side,
 	ucis: string[],
-	startFen = INITIAL_FEN
+	startFen = INITIAL_FEN,
+	withCards = true
 ): Promise<number> {
 	const g = new Game(startFen);
 	let added = 0;
@@ -57,13 +52,13 @@ export async function addLine(
 			createdAt: Date.now()
 		};
 		await db.repertoire.put(row);
-		if (mine) {
+		if (mine && withCards) {
 			await db.reviewCards.put({
 				id: `rep:${id}`,
 				kind: 'repertoire',
 				card: createEmptyCard(new Date()),
 				due: Date.now(),
-				data: { nodeId: id }
+				data: { nodeId: id, editor: true }
 			});
 			added++;
 		}

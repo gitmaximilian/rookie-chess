@@ -32,4 +32,14 @@ describe('Sterne', () => {
 		const by = Object.fromEntries(a.map((x) => [x.area, x.earned]));
 		expect(by).toEqual({ basics: 6, tactics: 3, openings: 3, endgames: 5 });
 	});
+
+	it('Eröffnungen: aktuelle Festigkeit statt bester Quote, wenn vorhanden', () => {
+		const c = COURSES[0];
+		const a = computeStars({
+			...empty,
+			courseProgress: { [c.id]: { [c.lines[0].id]: { firstTry: 9, total: 10, date: 0 } } },
+			openingStars: { [`${c.id}/${c.lines[0].id}`]: 1 }
+		});
+		expect(a.find((x) => x.area === 'openings')!.earned).toBe(1);
+	});
 });

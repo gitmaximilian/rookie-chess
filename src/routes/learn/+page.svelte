@@ -20,7 +20,7 @@
 	import { LESSONS, lessonTitle } from '#lib/endgames/lessons.js';
 	import { db } from '#lib/db/db.js';
 	import { t } from '#lib/i18n/i18n.svelte.js';
-	import { countDue } from '#lib/training/srs.js';
+	import { countRepertoireDue } from '#lib/openings/learn.js';
 	import { loadStars, totalStars, type AreaStars, type StarArea } from '#lib/training/stars.js';
 
 	let stars = $state<Record<string, number>>({});
@@ -46,7 +46,7 @@
 		const rows = await db.endgames.toArray();
 		stars = Object.fromEntries(rows.map((r) => [r.id, r.stars]));
 		repCount = await db.repertoire.filter((r) => r.mine).count();
-		repDue = await countDue('repertoire');
+		repDue = await countRepertoireDue();
 		const b = await getSetting<string[]>('basicsDone', []);
 		const tc = await getSetting<string[]>('tacticsDone', []);
 		basicsDone = b.length;
