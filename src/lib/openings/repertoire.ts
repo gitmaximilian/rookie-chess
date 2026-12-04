@@ -179,3 +179,44 @@ export async function repertoireStats(color: Side): Promise<{ mine: number; due:
 	}
 	return { mine: mineIds.length, due };
 }
+
+export interface TreeRow {
+	/** Züge ab der Ausgangsstellung bis zum Ende dieser Zeile (UCI) */
+	ucis: string[];
+	/** die Züge dieser Zeile */
+	moves: RepertoireNodeRow[];
+	/** Halbzüge vor dieser Zeile (ab der Ausgangsstellung) */
+	at: number;
+	/** Einrückung (Abzweig-Tiefe, höchstens 5) */
+	depth: number;
+}
+
+/**
+ * Variantenbaum für den Editor: gerade Strecken in einer Zeile, jeder Abzweig eine eingerückte
+ * Zeile darunter. Begrenzt, damit große Repertoires lesbar bleiben.
+ */
+export function variantTree(nodes: RepertoireNodeRow[], fromFen: string, max = 40): TreeRow[] {
+	const byFen = new Map<string, RepertoireNodeRow[]>();
+	for (const n of nodes) byFen.set(n.fen, [...(byFen.get(n.fen) ?? []), n]);
+	const rows: TreeRow[] = [];
+	const seen = new Set<string>();
+	const walk = (at: string, prefix: string[], depth: number) => {
+		if (seen.has(at)) return;
+		seen.add(at);
+		for (const k of byFen.get(at) ?? []) {
+			if (rows.length >= max) return;
+			const chain = [k];
+			let f = afterFen(k);
+			while (chain.length < 10 && byFen.get(f)?.length === 1 && !seen.has(f)) {
+				const n = byFen.get(f)![0];
+				chain.push(n);
+				f = afterFen(n);
+			}
+			const ucis = [...prefix, ...chain.map((c) => c.uci)];
+			rows.push({ ucis, moves: chain, at: prefix.length, depth });
+			walk(f, ucis, Math.min(depth + 1, 5));
+		}
+	};
+	walk(fromFen, [], 0);
+	return rows;
+}

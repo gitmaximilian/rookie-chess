@@ -210,8 +210,11 @@
 					label: t('ol.summary'),
 					text: [
 						t('ol.summaryRight', { n: sum.right }),
-						t('ol.summaryShaky', { n: sum.shaky })
-					].join(' · ')
+						// „0 wackelig“ ist Rauschen – nur nennen, wenn es etwas zu sagen gibt
+						sum.shaky ? t('ol.summaryShaky', { n: sum.shaky }) : ''
+					]
+						.filter(Boolean)
+						.join(' · ')
 				},
 				aside: null
 			};

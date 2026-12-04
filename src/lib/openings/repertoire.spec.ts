@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '#lib/db/db.js';
+import { fenKey } from './keys';
 import { Game } from '#lib/chess/game.js';
 import {
 	STARTERS,
@@ -12,6 +13,7 @@ import {
 	removeNodeUndoable,
 	restoreRemoved,
 	setComment,
+	variantTree,
 	repertoireStats,
 	afterFen
 } from './repertoire';
@@ -86,6 +88,24 @@ describe('Löschen mit Rückgängig', () => {
 		expect((await db.repertoire.get(e4.id))?.comment).toBe('Zentrum!');
 		await setComment(e4.id, '');
 		expect((await db.repertoire.get(e4.id))?.comment).toBeUndefined();
+	});
+});
+
+describe('Variantenbaum', () => {
+	it('gerade Strecken in einer Zeile, Abzweige eingerückt', async () => {
+		await addLine('white', ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4']);
+		await addLine('white', ['e2e4', 'c7c5', 'g1f3']);
+		const nodes = await db.repertoire.toArray();
+		const rows = variantTree(nodes, fenKey(new Game().fen));
+		const flat = rows.map((r) => [r.moves.map((m) => m.san).join(' '), r.depth, r.at]);
+		expect(flat[0]).toEqual(['e4', 0, 0]);
+		expect(flat.slice(1)).toEqual(
+			expect.arrayContaining([
+				['e5 Nf3 Nc6 Bc4', 1, 1],
+				['c5 Nf3', 1, 1]
+			])
+		);
+		expect(rows.find((r) => r.moves[0].san === 'c5')?.ucis).toEqual(['e2e4', 'c7c5', 'g1f3']);
 	});
 });
 
