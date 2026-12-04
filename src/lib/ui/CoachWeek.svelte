@@ -66,7 +66,12 @@
 						? resolve(`/analysis?game=${w.toReview}&practice=1`)
 						: resolve('/analysis')
 			},
-			{ icon: Puzzle, label: t('coachWeek.puzzles'), ...p.puzzles, href: resolve('/puzzles') },
+			{
+				icon: Puzzle,
+				label: t('coachWeek.puzzles'),
+				...p.puzzles,
+				href: resolve('/puzzles/train')
+			},
 			{
 				icon: ShieldCheck,
 				label: t('coachWeek.safety'),

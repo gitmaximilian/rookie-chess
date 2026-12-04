@@ -2,7 +2,7 @@ import { createEmptyCard } from 'ts-fsrs';
 import { t } from '#lib/i18n/i18n.svelte.js';
 import { engine } from '#lib/engine/engine.js';
 import { toWhite } from '#lib/engine/uci.js';
-import { Game, turnFromFen } from '#lib/chess/game.js';
+import { Game, turnFromFen, replayed } from '#lib/chess/game.js';
 import { db, type GameRow } from '#lib/db/db.js';
 import { judge, type PlyEval, type Judgement } from './classify.js';
 import { explain, type Explanation } from './explain.js';
@@ -75,7 +75,7 @@ export async function analyseGame(
 
 /** Bewertet jeden Zug anhand der Stellungsbewertungen */
 export function reviewMoves(row: GameRow, evals: PlyEval[]): MoveReview[] {
-	const game = Game.fromUciMoves(row.moves, row.startFen);
+	const game = replayed(row.moves, row.startFen);
 	const out: MoveReview[] = [];
 	const standard = row.startFen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
 	let inBook = standard;

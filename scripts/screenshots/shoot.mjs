@@ -9,7 +9,7 @@
  *
  * Gibt am Ende alle Seiten mit Überlauf aus (scrollWidth > clientWidth) und beendet sich dann mit Code 1.
  */
-import { webkit } from '@playwright/test';
+import { chromium, webkit } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -124,7 +124,12 @@ async function seed(page) {
 	}
 }
 
-const browser = await webkit.launch();
+// --browser=chromium: wo kein WebKit installiert ist (z. B. Cloud-Container)
+const browser = await (args.browser === 'chromium' ? chromium : webkit).launch(
+	args.browser === 'chromium' && process.env.CHROMIUM_PATH
+		? { executablePath: process.env.CHROMIUM_PATH }
+		: {}
+);
 const overflow = [];
 for (const theme of themes) {
 	for (const { w, h } of sizes) {

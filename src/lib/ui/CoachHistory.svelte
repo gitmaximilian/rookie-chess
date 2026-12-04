@@ -10,10 +10,19 @@
 	} from '#lib/training/coachHistory.js';
 	import { resolve } from '$app/paths';
 
+	import type { PentaSpeed } from '#lib/import/ratings.js';
+
 	let {
 		history,
-		source = 'lichess'
-	}: { history: CoachHistoryPoint[]; source?: 'lichess' | 'chesscom' } = $props();
+		source = 'lichess',
+		speed = 'rapid'
+	}: {
+		history: CoachHistoryPoint[];
+		source?: 'lichess' | 'chesscom';
+		/** Tempo des Verlaufs (Coach-Umschalter oben auf der Seite) */
+		speed?: PentaSpeed;
+	} = $props();
+	const speedName = $derived(t(`skills.speed.${speed}`));
 	let period = $state<CoachPeriod>(30);
 	let selected = $state<number | null>(null);
 	const summary = $derived(coachPeriod(history, period));
@@ -109,8 +118,10 @@
 		{/each}
 	</div>
 	{#if !summary.points.length}
-		<p class="muted">{t(history.length ? 'coachHistory.noPeriod' : 'coachHistory.noGames')}</p>
-		{#if !history.length}
+		<p class="muted">
+			{t(history.length ? 'coachHistory.noPeriod' : 'coachHistory.noGames', { speed: speedName })}
+		</p>
+		{#if !history.length && speed === 'rapid'}
 			<a class="btn secondary" href={resolve('/import?rapid=1')}>{t('plan.importRapid')}</a>
 		{/if}
 	{:else}
@@ -124,14 +135,18 @@
 			<div class="elo">
 				<span
 					>{t('coachHistory.rating', {
-						source: source === 'chesscom' ? 'Chess.com' : 'Lichess'
+						source: source === 'chesscom' ? 'Chess.com' : 'Lichess',
+						speed: speedName
 					})}</span
 				>
 				<strong>{display(summary.latestRating)} <small>{t('coachHistory.elo')}</small></strong>
 				{#if summary.ratingDelta !== null}<small>{delta(summary.ratingDelta)}</small>{/if}
 			</div>
 		</div>
-		{#if !summary.latestIndex}<p class="muted">{t('coachHistory.notEnough')}</p>{/if}
+		{#if speed === 'bullet'}<p class="muted">{t('coachHistory.noLevel')}</p>
+		{:else if !summary.latestIndex}<p class="muted">
+				{t('coachHistory.notEnough', { speed: speedName })}
+			</p>{/if}
 		{#if change}
 			<div class="change {change.verdict}" data-testid="level-change">
 				<b
@@ -144,7 +159,9 @@
 						since: day(change.since)
 					})}</span
 				>
-				<small class="muted">{t('coachHistory.change.dose', { n: change.perWeek })}</small>
+				<small class="muted"
+					>{t('coachHistory.change.dose', { n: change.perWeek, speed: speedName })}</small
+				>
 			</div>
 		{/if}
 		<svg viewBox="0 0 {W} {H}" aria-hidden="true" onpointermove={pick} onpointerdown={pick}>

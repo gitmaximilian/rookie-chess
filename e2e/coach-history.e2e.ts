@@ -6,9 +6,7 @@ test('Coach zeigt beide Linien mit Zeiträumen, auswählbaren Punkten und Formel
 }) => {
 	await page.goto('/coach');
 	const chart = page.getByTestId('coach-history');
-	await expect(
-		chart.getByText('Import rated Lichess Rapid games to see your progress.')
-	).toBeVisible();
+	await expect(chart.getByText(/Import rated Rapid games/)).toBeVisible();
 	const moves = [
 		'e2e4',
 		'e7e5',

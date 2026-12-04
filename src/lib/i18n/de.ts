@@ -278,6 +278,8 @@ export const de: Shape<typeof en> = {
 		fifty: '50-Züge-Regel'
 	},
 	puzzles: {
+		toHub: 'Zur Puzzle-Übersicht',
+		dailyTitle: 'Puzzle des Tages',
 		eyebrow: 'Taktik',
 		title: 'Puzzles',
 		rating: 'Rating',
@@ -1261,19 +1263,23 @@ export const de: Shape<typeof en> = {
 				`Wertung über die letzten 15 Partien (seit ${p.since}): noch innerhalb der Schwankung (±${p.noise}).`,
 			down: (p: P) =>
 				`Wertung über die letzten 15 Partien (seit ${p.since}): mehr verloren als die Schwankung (±${p.noise}). Schau dir deine letzten Patzer an.`,
-			dose: (p: P) => `Dabei ${p.n} Rapid-Partien pro Woche (Dosis: 3–8).`,
+			dose: (p: P) => `Dabei ${p.n} ${p.speed}-Partien pro Woche (Dosis: 3–8).`,
 			why: 'Das Spielniveau schwankt zwischen zwei 15er-Fenstern zufällig um bis zu ±650 Elo – für kurze Zeiträume zählt deshalb die Wertung.'
 		},
 		provisional: 'Einstufung',
 		title: 'Deine Entwicklung',
 		period: 'Zeitraum',
 		index: 'Spielniveau',
-		rating: (p: P) => `${p.source}-Rapid`,
+		rating: (p: P) => `${p.source}-${p.speed}`,
 		outOf100: '/ 100',
 		elo: 'Elo',
-		noPeriod: 'Für diesen Zeitraum sind keine Rapid-Partien vorhanden.',
-		noGames: 'Importiere gewertete Lichess-Rapid-Partien für deinen Verlauf.',
-		notEnough: 'Für das Spielniveau braucht Rookie mindestens zehn analysierte Rapid-Partien.',
+		noPeriod: (p: P) => `Für diesen Zeitraum sind keine ${p.speed}-Partien vorhanden.`,
+		noGames: (p: P) =>
+			`Importiere gewertete ${p.speed}-Partien von Lichess oder Chess.com für deinen Verlauf.`,
+		notEnough: (p: P) =>
+			`Für das Spielniveau braucht Rookie mindestens zehn analysierte ${p.speed}-Partien.`,
+		noLevel:
+			'Im Bullet zeigt Rookie kein Spielniveau: Die Zugqualität sagt dort die Wertung nicht voraus – die grüne Linie fehlt deshalb.',
 		selectGame: 'Partie auf der Zeitachse wählen',
 		sample:
 			'Aus {analysed} Partien und {moves} auswertbaren Zügen. {rate} Patzer je 30 Züge, Ø {accuracy} % Genauigkeit.',
@@ -1610,6 +1616,7 @@ export const de: Shape<typeof en> = {
 		hiddenSpeed:
 			'In diesem Tempo nicht aussagekräftig: Geprüft an echten Spielern traf diese Ecke die Wertung schlechter als Raten. Sie zählt im Gesamtniveau mit.',
 		speeds: 'Tempo',
+		speedFor: 'Tempo',
 		speed: { rapid: 'Rapid', classical: 'Klassisch', blitz: 'Blitz', bullet: 'Bullet' },
 		speedNote: {
 			classical: 'Verglichen mit Lichess-Spielern in Rapid und Klassisch (gemeinsame Eichung).',
@@ -1815,6 +1822,8 @@ export const de: Shape<typeof en> = {
 			`Nach ${p.san} gewinnt der Gegner nichts: ${p.check ? 'Er muss erst das Schach parieren, danach rettest du alles Bedrohte.' : 'Jeder Schlagzug lässt sich beantworten, und es gibt kein Matt.'}`,
 		whyUnsafe: (p: P) =>
 			`Nach ${p.san} kommt ${p.reply} (${p.theme}). Prüf vor jedem Zug, was der Gegner danach kann.`,
+		whySafeBest: (p: P) =>
+			`Nach ${p.san} ist ${p.best} die stärkste Antwort (grauer Pfeil) – und sie gewinnt nichts: Stockfish sieht danach kein Material und kein Matt für den Gegner.`,
 		testScore: (p: P) => `${p.n} von ${p.m} Punkten`,
 		testTrend: (p: P) => `Erster Kontrolltest ${p.first} %, jetzt ${p.last} %.`,
 		trendUp: 'Das ist eine echte Verbesserung.',
@@ -1828,6 +1837,106 @@ export const de: Shape<typeof en> = {
 		empty: 'Du hast alle Aufgaben gesehen – stark!',
 		today: (p: P) => `heute ${p.n}`,
 		session: (p: P) => `${p.n}/${p.m} richtig`
+	},
+	hub: {
+		next: 'Dein nächstes Puzzle',
+		nextFor: (p: P) => `${p.side} am Zug · Schwierigkeit ${p.r}`,
+		solve: 'Lösen',
+		loading: 'Puzzle wird geladen …',
+		training: 'Training',
+		themes: 'Nach Motiv üben',
+		dailyDone: 'gelöst',
+		due: (p: P) => `${p.n} fällig`,
+		nothingDue: 'nichts fällig',
+		mistakesN: (p: P) => `${p.n} ${s(p.n, 'Stellung', 'Stellungen')}`,
+		games: 'Minispiele',
+		groups: {
+			see: 'Brett sehen',
+			safe: 'Sicher ziehen',
+			speed: 'Auf Tempo'
+		},
+		record: (p: P) => `Rekord ${p.n}`,
+		bestTime: (p: P) => `Bestzeit ${p.t}`,
+		todayN: (p: P) => `heute ${p.n}`,
+		fresh: 'Neu',
+		desc: {
+			coords: 'Felder finden und benennen: c3, d4, …',
+			knight: 'Mit dem Springer ans Ziel, an Bauern vorbei',
+			scan: 'Schachs, Schlagzüge und hängende Figuren sehen',
+			safety: 'Ist dein geplanter Zug sicher?',
+			decision: 'Zug wählen, dann die Antwort des Gegners',
+			storm: '3 Minuten, so viele Puzzles wie möglich',
+			streak: 'Ohne Uhr – ein Fehler beendet die Serie'
+		}
+	},
+	coords: {
+		title: 'Koordinaten',
+		intro:
+			'30 Sekunden, so viele Felder wie möglich. Wer Felder sofort sieht, liest Notation, Kurse und Analysen ohne Suchen.',
+		modeLabel: 'Übung',
+		mode: { find: 'Feld finden', name: 'Feld benennen' },
+		sideLabel: 'Blick von',
+		side: { white: 'Weiß', black: 'Schwarz', random: 'Zufall' },
+		labels: 'Beschriftung am Rand',
+		start: 'Start',
+		findPrompt: 'Tippe auf',
+		namePrompt: 'Welches Feld ist markiert?',
+		file: 'Linie',
+		rank: 'Reihe',
+		board: 'Brett: Koordinaten üben',
+		score: (p: P) => `${p.n} ${s(p.n, 'Feld', 'Felder')}`,
+		misses: (p: P) => `${p.n} daneben`,
+		best: (p: P) => `Rekord: ${p.n}`,
+		newBest: 'Neuer Rekord!',
+		again: 'Nochmal',
+		level: {
+			start: 'Guter Anfang. Tipp: Merk dir zuerst die Mitte – d4, e4, d5, e5.',
+			ok: 'Solide. Ab 15 Feldern liest du Notation ohne Nachzählen.',
+			good: 'Stark – du findest Felder fast ohne Suchen.',
+			great: 'Turnierniveau. Versuch es jetzt mit Schwarz unten.'
+		},
+		then: (p: P) => `dann ${p.sq}`,
+		missesShort: (p: P) => `${p.n} daneben.`,
+		change: 'Übung ändern',
+		wrong: (p: P) => `Das war ${p.sq}`
+	},
+	knight: {
+		title: 'Springer-Weg',
+		intro:
+			'Bring den Springer auf das Ziel – in so wenigen Zügen wie möglich. Felder, die ein schwarzer Bauer angreift, sind tabu.',
+		start: 'Start',
+		board: 'Brett: Springer-Weg',
+		task: (p: P) => `Aufgabe ${p.n} von ${p.m}`,
+		goal: (p: P) => `Ziel in ${p.n} ${s(p.n, 'Zug', 'Zügen')} erreichbar`,
+		moves: (p: P) => `${p.n} ${s(p.n, 'Zug', 'Züge')}`,
+		caught: 'Geschlagen – dieses Feld greift ein Bauer an. Noch mal von vorn.',
+		solved: (p: P) =>
+			p.stars === 3
+				? 'Kürzester Weg!'
+				: `Geschafft – es ginge in ${p.best} ${s(p.best, 'Zug', 'Zügen')}.`,
+		done: 'Alle zehn geschafft',
+		stars: (p: P) => `${p.n} von ${p.m} Sternen`,
+		time: (p: P) => `Zeit ${p.t}`,
+		best: (p: P) => `Bestzeit ${p.t}`,
+		newBest: 'Neue Bestzeit!',
+		again: 'Nochmal',
+		hint: 'Tipp: Ein Springer wechselt bei jedem Zug die Feldfarbe.'
+	},
+	streak: {
+		title: 'Puzzle-Serie',
+		intro:
+			'Keine Uhr: Jedes Puzzle wird etwas schwerer. Ein Fehler beendet die Serie – einmal darfst du überspringen.',
+		start: 'Start',
+		board: 'Brett: Puzzle-Serie',
+		find: (p: P) => `${p.side} am Zug – finde den besten Zug`,
+		skip: 'Überspringen',
+		skipUsed: 'Übersprungen',
+		score: (p: P) => `${p.n} in Folge`,
+		best: (p: P) => `Rekord: ${p.n}`,
+		newBest: 'Neuer Rekord!',
+		over: 'Serie beendet',
+		overText: (p: P) => `Die Lösung war ${p.move}. Schau sie dir an – das Muster kommt wieder.`,
+		again: 'Neue Serie'
 	},
 	storm: {
 		title: 'Puzzle-Sturm',

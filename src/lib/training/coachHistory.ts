@@ -1,14 +1,17 @@
 import type { GameRow } from '#lib/db/db.js';
-import { isTargetGameOn, quality, ratingAfter, targetSource } from '#lib/import/ratings.js';
+import {
+	isTargetGameOn,
+	quality,
+	ratingAfter,
+	targetSource,
+	type PentaSpeed
+} from '#lib/import/ratings.js';
+import { tableFor } from './skillTables.js';
+import type { SkillTable } from './skills.js';
 import { toChessCom } from './platforms.js';
 import { gameSafety } from './blunders.js';
 import { outcomeOf } from './gamestats.js';
-import {
-	gameSkillStats,
-	overallLevel,
-	poolSkills,
-	type GameSkillStats
-} from './skills.js';
+import { gameSkillStats, overallLevel, poolSkills, type GameSkillStats } from './skills.js';
 
 export const COACH_PERIODS = [7, 30, 365, 'all'] as const;
 export type CoachPeriod = (typeof COACH_PERIODS)[number];
@@ -53,10 +56,10 @@ export interface AnalysedGame {
 	accuracy: number;
 }
 
-export function playingLevel(window: AnalysedGame[]): CoachIndex | null {
+export function playingLevel(window: AnalysedGame[], table?: SkillTable): CoachIndex | null {
 	if (window.length < LEVEL_MIN) return null;
 	const raw = poolSkills(window.map((w) => w.stats));
-	const level = overallLevel(raw);
+	const level = overallLevel(raw, table);
 	if (!level) return null;
 	return {
 		value: level.elo,
@@ -68,16 +71,23 @@ export function playingLevel(window: AnalysedGame[]): CoachIndex | null {
 }
 
 /**
- * Verlauf auf einer Plattform (Standard: Lichess, sonst Chess.com – `targetSource`). Auf Chess.com steht das
- * Spielniveau umgerechnet auf der Chess.com-Skala (platforms.ts), damit beide Linien eine Achse teilen.
+ * Verlauf auf einer Plattform (Standard: Lichess, sonst Chess.com – `targetSource`) in einem Tempo (Standard
+ * Rapid). Das Spielniveau rechnet mit der Eichung dieses Tempos (Blitz eigene Lichess-Tabelle); Bullet hat
+ * keins – die Zugqualität sagt dort die Wertung nicht voraus (skills.ts). Auf Chess.com steht das Spielniveau
+ * umgerechnet auf der Chess.com-Skala (platforms.ts), damit beide Linien eine Achse teilen.
  */
 export function coachHistory(
 	games: GameRow[],
-	source: 'lichess' | 'chesscom' = targetSource(games)
+	source: 'lichess' | 'chesscom' = targetSource(games),
+	speed: PentaSpeed = 'rapid'
 ): CoachHistoryPoint[] {
 	const window: AnalysedGame[] = [];
 	const history: CoachHistoryPoint[] = [];
-	const target = games.filter((g) => isTargetGameOn(g, source)).sort((a, b) => a.date - b.date);
+	const table = tableFor(speed);
+	const level = speed !== 'bullet';
+	const target = games
+		.filter((g) => isTargetGameOn(g, source, speed))
+		.sort((a, b) => a.date - b.date);
 	for (const game of target) {
 		const rating = ratingAfter(game);
 		if (rating === null || !Number.isFinite(rating) || !Number.isFinite(game.date)) continue;
@@ -93,7 +103,7 @@ export function coachHistory(
 				analysed = true;
 				window.push({ stats, accuracy: fit.accuracy });
 				if (window.length > LEVEL_WINDOW) window.shift();
-				index = playingLevel(window);
+				index = level ? playingLevel(window, table) : null;
 				if (index && source === 'chesscom') index = { ...index, value: toChessCom(index.value) };
 				if (safety.wonAt !== null) conversion = outcome === 'w' ? 1 : outcome === 'd' ? 0.5 : 0;
 			}

@@ -4,6 +4,10 @@
 	 * Für Vorschaubilder, z. B. die Zielstellung eines Eröffnungskurses.
 	 */
 	import 'chessground/assets/chessground.cburnett.css';
+	// Feldfarben (--sq-light/--sq-dark) und Figurensatz auch dort, wo kein großes Brett geladen ist
+	// (z. B. die Puzzle-Übersicht) – sonst bleibt das Brett einfarbig
+	import './board/board.css';
+	import './board/pieces.css';
 
 	let {
 		fen,

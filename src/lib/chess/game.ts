@@ -49,14 +49,19 @@ export class Game {
 	readonly startFen: string;
 	moves: PlayedMove[] = [];
 	private pos: Chess;
-	private history: string[] = [];
+	/** FEN der aktuellen Stellung – einmal je Zug berechnet statt bei jedem Lesen */
+	private curFen: string;
+	/** wie oft jede Stellung (FEN ohne Zugzähler) schon vorkam – für die dreifache Wiederholung */
+	private reps = new Map<string, number>();
+	private lastKey = '';
 	resigned: { winner: Color } | null = null;
 	timedOut: { winner: Color } | null = null;
 
 	constructor(startFen: string = INITIAL_FEN) {
 		this.startFen = startFen;
 		this.pos = setupFromFen(startFen);
-		this.history = [this.repetitionKey()];
+		this.curFen = makeFen(this.pos.toSetup());
+		this.countRepetition();
 	}
 
 	static fromUciMoves(moves: string[], startFen: string = INITIAL_FEN): Game {
@@ -79,7 +84,7 @@ export class Game {
 	}
 
 	get fen(): string {
-		return makeFen(this.pos.toSetup());
+		return this.curFen;
 	}
 
 	get turn(): Color {
@@ -155,20 +160,22 @@ export class Game {
 	/** Spielt einen Zug (UCI). Gibt den Zug zurück oder null, wenn illegal. */
 	play(uci: string): PlayedMove | null {
 		const move = parseUci(uci) as NormalMove | undefined;
-		if (!move || !this.pos.isLegal(move) || this.end()) return null;
+		// Matt/Patt muss hier nicht geprüft werden: dann ist schon isLegal falsch (spart zwei Zuggeneratoren je Zug)
+		if (!move || !this.pos.isLegal(move) || this.endedWithoutMoves()) return null;
 		const san = makeSan(this.pos, move);
 		const captured = this.pos.board.get(move.to)?.role ?? (san.includes('x') ? 'pawn' : undefined);
 		this.pos.play(move);
+		this.curFen = makeFen(this.pos.toSetup());
 		const played: PlayedMove = {
 			uci: makeUci(move),
 			san,
-			fen: this.fen,
+			fen: this.curFen,
 			from: makeSquare(move.from),
 			to: makeSquare(move.to),
 			captured
 		};
 		this.moves.push(played);
-		this.history.push(this.repetitionKey());
+		this.countRepetition();
 		return played;
 	}
 
@@ -177,8 +184,10 @@ export class Game {
 		const keep = Math.max(0, this.moves.length - n);
 		const ucis = this.moves.slice(0, keep).map((m) => m.uci);
 		this.pos = setupFromFen(this.startFen);
+		this.curFen = makeFen(this.pos.toSetup());
 		this.moves = [];
-		this.history = [this.repetitionKey()];
+		this.reps.clear();
+		this.countRepetition();
 		this.resigned = null;
 		this.timedOut = null;
 		for (const u of ucis) this.play(u);
@@ -202,10 +211,18 @@ export class Game {
 		if (this.pos.isCheckmate())
 			return { kind: 'checkmate', winner: this.pos.turn === 'white' ? 'black' : 'white' };
 		if (this.pos.isStalemate()) return { kind: 'stalemate' };
+		return this.drawByRule();
+	}
+
+	/** Ende ohne Zuggenerierung: Aufgabe, Zeit oder Remisregel */
+	private endedWithoutMoves(): boolean {
+		return !!(this.resigned || this.timedOut || this.drawByRule());
+	}
+
+	private drawByRule(): GameEnd | null {
 		if (this.pos.isInsufficientMaterial()) return { kind: 'insufficient' };
 		if (this.pos.halfmoves >= 100) return { kind: 'fifty' };
-		const key = this.history.at(-1);
-		if (key && this.history.filter((k) => k === key).length >= 3) return { kind: 'threefold' };
+		if ((this.reps.get(this.lastKey) ?? 0) >= 3) return { kind: 'threefold' };
 		return null;
 	}
 
@@ -254,9 +271,17 @@ export class Game {
 		return this.pos.clone();
 	}
 
-	private repetitionKey(): string {
+	private countRepetition(): void {
 		// FEN ohne Zugzähler
-		return this.fen.split(' ').slice(0, 4).join(' ');
+		const f = this.curFen;
+		let cut = f.length;
+		for (let i = 0, spaces = 0; i < f.length; i++)
+			if (f[i] === ' ' && ++spaces === 4) {
+				cut = i;
+				break;
+			}
+		this.lastKey = f.slice(0, cut);
+		this.reps.set(this.lastKey, (this.reps.get(this.lastKey) ?? 0) + 1);
 	}
 }
 
@@ -272,4 +297,19 @@ export function sanForUci(fen: string, uci: string): string {
 
 export function positionFromFen(fen: string): Chess {
 	return setupFromFen(fen);
+}
+
+const replays = new WeakMap<readonly string[], { len: number; startFen: string; game: Game }>();
+
+/**
+ * Nur lesend: dieselbe Partie nachspielen, aber jede Zugfolge nur einmal. Coach, Statistik und Berichte
+ * spielen dieselben Partien sonst je Auswertung erneut nach (bei 100 Partien mehrere Sekunden auf dem Handy).
+ * Der Rückgabewert ist geteilt – nie `play`, `undo`, `resign` usw. darauf aufrufen.
+ */
+export function replayed(moves: readonly string[], startFen: string = INITIAL_FEN): Game {
+	const hit = replays.get(moves);
+	if (hit && hit.len === moves.length && hit.startFen === startFen) return hit.game;
+	const game = Game.fromUciMoves(moves as string[], startFen);
+	replays.set(moves, { len: moves.length, startFen, game });
+	return game;
 }

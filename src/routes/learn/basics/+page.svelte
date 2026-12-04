@@ -279,7 +279,7 @@
 					{/if}
 					<div class="row-btns">
 						{#if lesson.theme}
-							<a class="btn" href={resolve(`/puzzles?theme=${lesson.theme}`)}
+							<a class="btn" href={resolve(`/puzzles/train?theme=${lesson.theme}`)}
 								><Puzzle size={17} /> {t('tactics.practise')}</a
 							>
 						{/if}

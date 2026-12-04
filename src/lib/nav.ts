@@ -6,8 +6,12 @@ import ChartLine from '@lucide/svelte/icons/chart-line';
 import type { Component } from 'svelte';
 import type { PageRouteId } from '$app/types';
 
+/** die fünf Tabs – eine enge Union, damit `resolve(item.href)` typisiert bleibt (bei vielen Routen
+ * verteilt TypeScript eine breite PageRouteId-Union nicht mehr über die Überladungen von `resolve`) */
+export type NavHref = Extract<PageRouteId, '/' | '/analysis' | '/play' | '/puzzles' | '/learn'>;
+
 export interface NavItem {
-	href: PageRouteId;
+	href: NavHref;
 	/** i18n-Schlüssel */
 	label: string;
 	icon: Component;

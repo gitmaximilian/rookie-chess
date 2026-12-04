@@ -15,7 +15,7 @@ describe('isActive', () => {
 	it('Coach und Statistik hängen an Start', () => {
 		expect(isActive('/', '/coach')).toBe(true);
 		expect(isActive('/', '/coach/stats')).toBe(true);
-		expect(navItems.some((n) => n.href === '/profile')).toBe(false);
+		expect(navItems.some((n) => (n.href as string) === '/profile')).toBe(false);
 	});
 
 	it('hat fünf Tabs (Coach unter Start)', () => {

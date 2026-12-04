@@ -11,7 +11,7 @@
  * Lichess-Spieler von 400 bis 1400 schaffen das nur in 65–70 % – fast jede dritte Gewinnstellung geht
  * verloren (docs/research-2026-11-13.md, Nachtrag 14.11.).
  */
-import { Game } from '#lib/chess/game.js';
+import { Game, replayed } from '#lib/chess/game.js';
 import type { GameRow } from '#lib/db/db.js';
 import { whiteWin, type PlyEval } from '#lib/analysis/classify.js';
 
@@ -42,7 +42,7 @@ export function gameSafety(g: GameRow): GameSafety | null {
 	if (!g.analysis?.done || g.analysis.evals.length < 3) return null;
 	let game: Game;
 	try {
-		game = Game.fromUciMoves(g.moves, g.startFen);
+		game = replayed(g.moves, g.startFen);
 	} catch {
 		return null;
 	}

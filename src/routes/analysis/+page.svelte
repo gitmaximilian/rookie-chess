@@ -1152,7 +1152,11 @@
 		{/if}
 
 		{#if mistakeCount > 0}
-			<a class="practice" href={resolve('/puzzles?mode=mistakes')} data-testid="games-practice">
+			<a
+				class="practice"
+				href={resolve('/puzzles/train?mode=mistakes')}
+				data-testid="games-practice"
+			>
 				<Target size={18} />
 				<span>{t('analysis.hubPractice', { n: mistakeCount })}</span>
 				<ChevronRight size={18} />
@@ -1593,7 +1597,7 @@
 			{/if}
 
 			{#if mistakesCreated}
-				<a class="card practice" href={resolve('/puzzles?mode=mistakes')}>
+				<a class="card practice" href={resolve('/puzzles/train?mode=mistakes')}>
 					<Sparkles size={20} />
 					<span
 						><b>{t('analysis.practice', { n: mistakesCreated })}</b>

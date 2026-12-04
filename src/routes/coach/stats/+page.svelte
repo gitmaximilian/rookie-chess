@@ -319,7 +319,7 @@
 									</li>
 								{/each}
 							</ul>
-							<a class="btn small-btn" href={resolve('/puzzles?mode=mistakes')}
+							<a class="btn small-btn" href={resolve('/puzzles/train?mode=mistakes')}
 								>{t('stats.practise')}</a
 							>
 						{:else}

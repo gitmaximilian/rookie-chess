@@ -31,6 +31,7 @@
 		pickSafety,
 		gradeSafety,
 		isReply,
+		needsEngine,
 		checkupItems,
 		nextForm,
 		checkupTrend,
@@ -59,7 +60,9 @@
 	let refuted = $state<boolean | null>(null);
 	let tries = $state(0);
 	let correct = $state(false);
-	let shapes = $state<{ orig: string; dest?: string; brush: 'info' | 'good' | 'bad' }[]>([]);
+	let shapes = $state<
+		{ orig: string; dest?: string; brush: 'info' | 'good' | 'bad' | 'paleGrey' }[]
+	>([]);
 	let flash = $state<'' | 'good' | 'bad'>('');
 	let nextReview = $state<string | null>(null);
 	let errorMsg = $state('');
@@ -99,6 +102,17 @@
 		return status === 'refute' && game && !checking ? game.dests() : new Map<string, string[]>();
 	});
 	const moveSan = $derived(item ? figurine(sanForUci(item.fen, item.move)) : '');
+	/** sicherer Zug: die stärkste Antwort des Gegners (vorgerechnet) als Beleg */
+	const bestSan = $derived.by(() => {
+		if (!item?.best) return '';
+		const g = new Game(item.fen);
+		g.play(item.move);
+		try {
+			return figurine(sanForUci(g.fen, item.best));
+		} catch {
+			return '';
+		}
+	});
 	const replySan = $derived.by(() => {
 		if (!item?.reply) return '';
 		const g = new Game(item.fen);
@@ -217,6 +231,13 @@
 			status = 'refute';
 			return;
 		}
+		if (item.safe) {
+			// Beleg zeigen: Zug ausführen, die stärkste Antwort als grauer Pfeil – sie gewinnt nichts
+			playOnBoard(item.move);
+			shapes = item.best
+				? [{ orig: item.best.slice(0, 2), dest: item.best.slice(2, 4), brush: 'paleGrey' }]
+				: [];
+		}
 		if (!item.safe && a === 'safe') {
 			// Zug ausführen, dann die Widerlegung zeigen
 			playOnBoard(item.move);
@@ -237,8 +258,9 @@
 		if (status !== 'refute' || !item || !game || checking) return;
 		const test = new Game(game.fen);
 		let ok = isReply(item, uci) || (test.play(uci) && test.end()?.kind === 'checkmate');
-		if (!ok && item.reply) {
-			// nicht die gespeicherte Antwort – vielleicht eine gleich starke (z. B. mit einer anderen Figur schlagen)
+		if (!ok && item.reply && needsEngine(item)) {
+			// nur ältere, ungeprüfte Aufgaben: eine gleich starke Antwort mit Stockfish prüfen (dauert Sekunden).
+			// Geprüfte Aufgaben kennen alle Widerlegungen schon (scripts/verify-safety.mjs) – sofortiges Urteil.
 			checking = true;
 			const at = item.id;
 			try {
@@ -353,7 +375,9 @@
 	const resultText = $derived.by(() => {
 		if (!item || status !== 'done') return '';
 		if (item.safe)
-			return t('safety.whySafe', { san: moveSan, check: /[+#]/.test(moveSan) ? 1 : 0 });
+			return bestSan
+				? t('safety.whySafeBest', { san: moveSan, best: bestSan })
+				: t('safety.whySafe', { san: moveSan, check: /[+#]/.test(moveSan) ? 1 : 0 });
 		return t('safety.whyUnsafe', {
 			san: moveSan,
 			reply: replySan,

@@ -1,6 +1,6 @@
 import { db, type GameRow } from '#lib/db/db.js';
 import { judge, accuracy, type PlyEval } from '#lib/analysis/classify.js';
-import { Game, turnFromFen } from '#lib/chess/game.js';
+import { turnFromFen, replayed } from '#lib/chess/game.js';
 
 export interface OnlineRating {
 	source: 'lichess' | 'chesscom';
@@ -61,14 +61,19 @@ export function isRated(g: GameRow): boolean {
 }
 
 /**
- * Gewertete Rapid-Partie gegen Menschen auf der Zielplattform – Grundlage für Wertungsverlauf und Spielniveau.
- * Standard Lichess; wer nur Chess.com verknüpft hat, bekommt den Verlauf mit Chess.com-Rapid (seit 0.10.0).
+ * Gewertete Partie gegen Menschen auf der Zielplattform in einem Tempo (Standard Rapid) – Grundlage für
+ * Wertungsverlauf und Spielniveau. Standard Lichess; wer nur Chess.com verknüpft hat, bekommt den Verlauf mit
+ * Chess.com (seit 0.10.0). Seit 0.15.0 im Coach je Tempo umschaltbar (Rückmeldung: „nur Rapid?“).
  */
-export function isTargetGameOn(game: GameRow, source: 'lichess' | 'chesscom'): boolean {
+export function isTargetGameOn(
+	game: GameRow,
+	source: 'lichess' | 'chesscom',
+	speed: PentaSpeed = 'rapid'
+): boolean {
 	const opponent = game.myColor === 'white' ? 'BlackTitle' : 'WhiteTitle';
 	if (
 		game.source !== source ||
-		game.speed !== 'rapid' ||
+		game.speed !== speed ||
 		game.result === '*' ||
 		game.opponentIsBot ||
 		header(game.pgn, opponent) === 'BOT' ||
@@ -88,10 +93,13 @@ export function isTargetGame(game: GameRow): boolean {
 	return isTargetGameOn(game, 'lichess');
 }
 
-/** Plattform für den Verlauf: Lichess, sobald es dort Rapid-Partien gibt, sonst Chess.com */
-export function targetSource(games: GameRow[]): 'lichess' | 'chesscom' {
-	if (games.some((g) => isTargetGameOn(g, 'lichess'))) return 'lichess';
-	return games.some((g) => isTargetGameOn(g, 'chesscom')) ? 'chesscom' : 'lichess';
+/** Plattform für den Verlauf: Lichess, sobald es dort Partien im Tempo gibt, sonst Chess.com */
+export function targetSource(
+	games: GameRow[],
+	speed: PentaSpeed = 'rapid'
+): 'lichess' | 'chesscom' {
+	if (games.some((g) => isTargetGameOn(g, 'lichess', speed))) return 'lichess';
+	return games.some((g) => isTargetGameOn(g, 'chesscom', speed)) ? 'chesscom' : 'lichess';
 }
 
 /**
@@ -315,7 +323,7 @@ export function quality(
 ): { accuracy: number; blunders: number; mistakes: number } | null {
 	const evals = row.analysis?.evals as PlyEval[] | undefined;
 	if (!row.analysis?.done || !evals?.length) return null;
-	const g = Game.fromUciMoves(row.moves, row.startFen);
+	const g = replayed(row.moves, row.startFen);
 	const losses: number[] = [];
 	let blunders = 0;
 	let mistakes = 0;

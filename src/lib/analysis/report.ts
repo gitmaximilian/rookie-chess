@@ -10,7 +10,7 @@
  * - **Lernpunkt**: das häufigste konkrete Motiv der eigenen Fehler – mit passender Übung.
  * Reine Funktionen, testbar ohne Engine.
  */
-import { Game } from '#lib/chess/game.js';
+import { replayed } from '#lib/chess/game.js';
 import type { GameRow } from '#lib/db/db.js';
 import { accuracy } from './classify.js';
 import type { MoveReview } from './run.js';
@@ -127,7 +127,7 @@ const PHASE_MIN = 6;
 export function gameReport(row: GameRow, reviews: MoveReview[]): GameReport {
 	let phases: Phase[] | null = null;
 	try {
-		const g = Game.fromUciMoves(row.moves, row.startFen);
+		const g = replayed(row.moves, row.startFen);
 		phases = phasesByMaterial(Array.from({ length: g.ply + 1 }, (_, i) => g.fenAt(i)));
 	} catch {
 		/* ungültige Zugfolge: ohne Phasen */

@@ -146,10 +146,12 @@
 	function href(task: PlanTask): string {
 		switch (task.kind) {
 			case 'review':
-				return resolve('/puzzles?mode=review');
+				return resolve('/puzzles/train?mode=review');
 			case 'puzzles':
 				// Schwerpunkt gemischt: zwei von drei Puzzles zum Thema, eins aus allen Themen
-				return task.theme ? resolve(`/puzzles?theme=${task.theme}&mix=1`) : resolve('/puzzles');
+				return task.theme
+					? resolve(`/puzzles/train?theme=${task.theme}&mix=1`)
+					: resolve('/puzzles/train');
 			case 'repertoire':
 				return resolve('/learn/openings?train=due');
 			case 'basics':
@@ -165,7 +167,7 @@
 			case 'safety':
 				return resolve('/puzzles/safety');
 			case 'mistakes':
-				return resolve('/puzzles?mode=mistakes');
+				return resolve('/puzzles/train?mode=mistakes');
 			case 'checkup':
 				return resolve('/puzzles/safety?test=1');
 			case 'scan':

@@ -1,4 +1,4 @@
-import { Game } from '#lib/chess/game.js';
+import { replayed } from '#lib/chess/game.js';
 import type { GameRow } from '#lib/db/db.js';
 import { accuracy, type PlyEval } from '#lib/analysis/classify.js';
 import { reviewMoves } from '#lib/analysis/run.js';
@@ -88,7 +88,7 @@ function ending(g: GameRow): Ending {
 	const term = g.pgn.match(/\[Termination\s+"([^"]*)"\]/)?.[1] ?? '';
 	if (/time|zeit/i.test(term)) return 'time';
 	try {
-		if (Game.fromUciMoves(g.moves, g.startFen).end()?.kind === 'checkmate') return 'mate';
+		if (replayed(g.moves, g.startFen).end()?.kind === 'checkmate') return 'mate';
 	} catch {
 		/* ungültig – zählt als Aufgabe */
 	}
@@ -214,7 +214,7 @@ export function computeStats(
 		// Phase nach Material der Stellung vor dem Zug
 		let phases: Phase[] | null = null;
 		try {
-			const game = Game.fromUciMoves(g.moves, g.startFen);
+			const game = replayed(g.moves, g.startFen);
 			phases = phasesByMaterial(Array.from({ length: game.ply + 1 }, (_, i) => game.fenAt(i)));
 		} catch {
 			/* ungültige Zugfolge: Rückfall auf Zugnummer */

@@ -20,7 +20,7 @@
  *
  * Reine Funktionen – testbar ohne Datenbank.
  */
-import { Game } from '#lib/chess/game.js';
+import { Game, replayed } from '#lib/chess/game.js';
 import type { GameRow } from '#lib/db/db.js';
 import { accuracy, whiteWin, type PlyEval } from '#lib/analysis/classify.js';
 import { phasesByMaterial } from './gamestats.js';
@@ -275,7 +275,7 @@ export function gameSkillStats(g: GameRow): GameSkillStats | null {
 	if (!g.analysis?.done || g.analysis.evals.length <= 2) return null;
 	let game: Game;
 	try {
-		game = Game.fromUciMoves(g.moves, g.startFen);
+		game = replayed(g.moves, g.startFen);
 	} catch {
 		return null;
 	}

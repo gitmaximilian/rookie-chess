@@ -268,6 +268,8 @@ export const en = {
 		fifty: '50-move rule'
 	},
 	puzzles: {
+		toHub: 'Back to all puzzles',
+		dailyTitle: 'Daily puzzle',
 		eyebrow: 'Tactics',
 		title: 'Puzzles',
 		rating: 'Rating',
@@ -1204,19 +1206,23 @@ export const en = {
 				`Rating over the last 15 games (since ${p.since}): still within the noise (±${p.noise}).`,
 			down: (p: P) =>
 				`Rating over the last 15 games (since ${p.since}): lost more than the noise (±${p.noise}). Look at your latest blunders.`,
-			dose: (p: P) => `Meanwhile ${p.n} rapid games per week (dose: 3–8).`,
+			dose: (p: P) =>
+				`Meanwhile ${p.n} ${String(p.speed).toLowerCase()} games per week (dose: 3–8).`,
 			why: 'The playing level varies by up to ±650 Elo between two windows of 15 games by chance – so for short periods the rating counts.'
 		},
 		provisional: 'provisional',
 		title: 'Your progress',
 		period: 'Time range',
 		index: 'Playing level',
-		rating: (p: P) => `${p.source} Rapid`,
+		rating: (p: P) => `${p.source} ${p.speed}`,
 		outOf100: '/ 100',
 		elo: 'Elo',
-		noPeriod: 'There are no Rapid games in this range.',
-		noGames: 'Import rated Lichess Rapid games to see your progress.',
-		notEnough: 'The playing level needs at least ten analysed Rapid games.',
+		noPeriod: (p: P) => `There are no ${p.speed} games in this range.`,
+		noGames: (p: P) =>
+			`Import rated ${p.speed} games from Lichess or Chess.com to see your progress.`,
+		notEnough: (p: P) => `The playing level needs at least ten analysed ${p.speed} games.`,
+		noLevel:
+			'Rookie shows no playing level for bullet: move quality does not predict the rating there – so there is no green line.',
 		selectGame: 'Select a game on the timeline',
 		sample:
 			'From {analysed} games and {moves} eligible moves. {rate} blunders per 30 moves, {accuracy}% mean accuracy.',
@@ -1544,6 +1550,7 @@ export const en = {
 		hiddenSpeed:
 			'Not meaningful in this time control: checked on real players, this corner predicted the rating worse than guessing. It still counts towards the overall level.',
 		speeds: 'Time control',
+		speedFor: 'Time control',
 		speed: { rapid: 'Rapid', classical: 'Classical', blitz: 'Blitz', bullet: 'Bullet' },
 		speedNote: {
 			classical: 'Compared with Lichess players in rapid and classical (shared calibration).',
@@ -1746,6 +1753,8 @@ export const en = {
 			`After ${p.san} your opponent wins nothing: ${p.check ? 'they must answer the check first, then you save whatever was attacked.' : 'every capture can be answered and there is no mate.'}`,
 		whyUnsafe: (p: P) =>
 			`After ${p.san} comes ${p.reply} (${p.theme}). Check before every move what your opponent can do next.`,
+		whySafeBest: (p: P) =>
+			`After ${p.san} the strongest reply is ${p.best} (grey arrow) – and it wins nothing: Stockfish sees no material and no mate for your opponent afterwards.`,
 		testScore: (p: P) => `${p.n} of ${p.m} points`,
 		testTrend: (p: P) => `First check-up ${p.first} %, now ${p.last} %.`,
 		trendUp: 'That is a real improvement.',
@@ -1759,6 +1768,106 @@ export const en = {
 		empty: 'You have seen all tasks – great work!',
 		today: (p: P) => `today ${p.n}`,
 		session: (p: P) => `${p.n}/${p.m} right`
+	},
+	hub: {
+		next: 'Your next puzzle',
+		nextFor: (p: P) => `${p.side} to move · difficulty ${p.r}`,
+		solve: 'Solve',
+		loading: 'Loading puzzle …',
+		training: 'Training',
+		themes: 'Practise a motif',
+		dailyDone: 'solved',
+		due: (p: P) => `${p.n} due`,
+		nothingDue: 'nothing due',
+		mistakesN: (p: P) => `${p.n} ${Number(p.n) === 1 ? 'position' : 'positions'}`,
+		games: 'Mini-games',
+		groups: {
+			see: 'See the board',
+			safe: 'Move safely',
+			speed: 'Against the clock'
+		},
+		record: (p: P) => `Record ${p.n}`,
+		bestTime: (p: P) => `Best time ${p.t}`,
+		todayN: (p: P) => `today ${p.n}`,
+		fresh: 'New',
+		desc: {
+			coords: 'Find and name squares: c3, d4, …',
+			knight: 'Get the knight to the goal, past the pawns',
+			scan: 'Spot checks, captures and loose pieces',
+			safety: 'Is your planned move safe?',
+			decision: 'Pick a move, then your opponent’s reply',
+			storm: '3 minutes, as many puzzles as you can',
+			streak: 'No clock – one mistake ends the streak'
+		}
+	},
+	coords: {
+		title: 'Coordinates',
+		intro:
+			'30 seconds, as many squares as you can. Seeing squares instantly lets you read notation, courses and analysis without searching.',
+		modeLabel: 'Drill',
+		mode: { find: 'Find the square', name: 'Name the square' },
+		sideLabel: 'View from',
+		side: { white: 'White', black: 'Black', random: 'Random' },
+		labels: 'Labels on the edge',
+		start: 'Start',
+		findPrompt: 'Tap',
+		namePrompt: 'Which square is marked?',
+		file: 'File',
+		rank: 'Rank',
+		board: 'Board: coordinate drill',
+		score: (p: P) => `${p.n} ${Number(p.n) === 1 ? 'square' : 'squares'}`,
+		misses: (p: P) => `${p.n} missed`,
+		best: (p: P) => `Record: ${p.n}`,
+		newBest: 'New record!',
+		again: 'Again',
+		level: {
+			start: 'Good start. Tip: learn the centre first – d4, e4, d5, e5.',
+			ok: 'Solid. From 15 squares on you read notation without counting.',
+			good: 'Strong – you find squares almost without searching.',
+			great: 'Tournament level. Now try it with Black at the bottom.'
+		},
+		then: (p: P) => `then ${p.sq}`,
+		missesShort: (p: P) => `${p.n} missed.`,
+		change: 'Change drill',
+		wrong: (p: P) => `That was ${p.sq}`
+	},
+	knight: {
+		title: 'Knight route',
+		intro:
+			'Get the knight to the goal in as few moves as possible. Squares a black pawn attacks are off-limits.',
+		start: 'Start',
+		board: 'Board: knight route',
+		task: (p: P) => `Task ${p.n} of ${p.m}`,
+		goal: (p: P) => `Goal reachable in ${p.n} ${Number(p.n) === 1 ? 'move' : 'moves'}`,
+		moves: (p: P) => `${p.n} ${Number(p.n) === 1 ? 'move' : 'moves'}`,
+		caught: 'Captured – a pawn attacks that square. Back to the start.',
+		solved: (p: P) =>
+			p.stars === 3
+				? 'Shortest route!'
+				: `Made it – it works in ${p.best} ${Number(p.best) === 1 ? 'move' : 'moves'}.`,
+		done: 'All ten done',
+		stars: (p: P) => `${p.n} of ${p.m} stars`,
+		time: (p: P) => `Time ${p.t}`,
+		best: (p: P) => `Best time ${p.t}`,
+		newBest: 'New best time!',
+		again: 'Again',
+		hint: 'Tip: a knight changes square colour on every move.'
+	},
+	streak: {
+		title: 'Puzzle streak',
+		intro:
+			'No clock: every puzzle gets a little harder. One mistake ends the streak – you may skip once.',
+		start: 'Start',
+		board: 'Board: puzzle streak',
+		find: (p: P) => `${p.side} to move – find the best move`,
+		skip: 'Skip',
+		skipUsed: 'Skipped',
+		score: (p: P) => `${p.n} in a row`,
+		best: (p: P) => `Record: ${p.n}`,
+		newBest: 'New record!',
+		over: 'Streak over',
+		overText: (p: P) => `The solution was ${p.move}. Take a look – the pattern will come back.`,
+		again: 'New streak'
 	},
 	storm: {
 		title: 'Puzzle Storm',

@@ -38,7 +38,7 @@
 	const lessonHref = $derived(
 		report.lesson?.motif === 'hanging' || report.lesson?.motif === 'mate-allowed'
 			? resolve('/puzzles/safety')
-			: resolve('/puzzles?mode=mistakes')
+			: resolve('/puzzles/train?mode=mistakes')
 	);
 </script>
 

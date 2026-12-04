@@ -2,7 +2,7 @@
 
 A chess trainer for beginners as a Progressive Web App for iPhone, iPad and Mac – completely free, offline-capable, no App Store, no account, no tracking. English and German.
 
-**Live:** https://rookie.maximilianauer.at · **Version:** 0.14.5
+**Live:** https://rookie.maximilianauer.at · **Version:** 0.15.0
 
 | Home                                                                                                                                                        | Coach                                                                                                                                                                                        | Play                                                                                                   | Game review                                                                                                                                   | Blunder check                                                                                            |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -17,6 +17,16 @@ A chess trainer for beginners as a Progressive Web App for iPhone, iPad and Mac 
 | <img src="docs/screenshots/desktop-analysis-light.png" width="420" alt="Game review on desktop in light mode: the best move marked on the board, the engine's top moves and a prompt to replay your mistakes"> | <img src="docs/screenshots/desktop-analysis-dark.png" width="420" alt="Game review on desktop in dark mode"> |
 
 Screenshots use generated sample data (`scripts/screenshots/`), not real games.
+
+## What's new in 0.15.0
+
+- **Puzzles get a home:** the puzzle tab opens on an overview – your next puzzle with a preview and today's goal, review and mistakes, themes, and every mini-game grouped by what it trains (seeing the board, playing safe, speed) with your records. The solver itself moved to `/puzzles/train`; old links still work.
+- **Coordinates:** 30-second rounds to find or name squares (c3, d4, …), from White's or Black's side, with or without board labels. The target square appears on a plate in its own board colour; a wrong tap shows which square you hit. Records are kept per mode and side.
+- **Knight's path:** ten tasks to bring the knight to its target in as few moves as possible without stepping on squares a pawn attacks – stars for the shortest path.
+- **Puzzle streak:** no clock, each puzzle a little harder, one mistake ends the streak, one skip per run.
+- **Blunder check without waiting and without wrong answers:** every position was checked again with Stockfish (18 unclear ones removed, other refutations accepted). Answers now appear instantly, and safe moves show the best reply.
+- **Coach per time control:** pick Rapid, Blitz or Bullet once at the top – penta, clock and the progress chart (rating and playing level) all follow it.
+- **Smoother:** games are replayed once instead of once per evaluation, and each move is about twice as cheap to replay – Coach, statistics and puzzles block the phone 40–70 % less.
 
 ## What's new in 0.14.5
 

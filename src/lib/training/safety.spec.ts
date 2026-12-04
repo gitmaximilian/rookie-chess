@@ -5,6 +5,7 @@ import {
 	checkupTrend,
 	gradeSafety,
 	isReply,
+	needsEngine,
 	nextForm,
 	parseSafety,
 	pickSafety,
@@ -54,6 +55,23 @@ describe('Blunder-Check', () => {
 		expect(isReply(items[1], 'h1g1')).toBe(true);
 		expect(isReply(items[1], 'h1h2')).toBe(false);
 		expect(isReply(items[2], 'e7e8')).toBe(true);
+	});
+
+	it('geprüfte Datei: weitere Widerlegungen und die stärkste Antwort auf sichere Züge', () => {
+		const checked = parseSafety([
+			['v', 1],
+			['s1', '8/8/8/8/8/8/8/K6k w - - 0 1', 'a1a2', 1, '', 700, 'pin', '', ['h1g2']],
+			['u1', '8/8/8/8/8/8/8/K6k w - - 0 1', 'a1b1', 0, 'h1g1', 720, 'fork', '', ['h1h2']]
+		]);
+		expect(checked).toHaveLength(2);
+		expect(checked[0]).toMatchObject({ safe: true, best: 'h1g2', verified: true });
+		expect(checked[0].alt).toBeUndefined();
+		expect(isReply(checked[1], 'h1h2')).toBe(true);
+		expect(isReply(checked[1], 'h1g1')).toBe(true);
+		expect(isReply(checked[1], 'h1g2')).toBe(false);
+		// geprüft → kein Warten auf Stockfish; alte Datei → Engine als Rückfall
+		expect(needsEngine(checked[1])).toBe(false);
+		expect(needsEngine(items[1])).toBe(true);
 	});
 
 	it('Kontrolltest: feste Fassungen im Wechsel, alle 14 Tage', () => {

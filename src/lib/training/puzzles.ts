@@ -60,6 +60,9 @@ export async function loadPack(file: string, fetcher: typeof fetch = fetch): Pro
 	return packCache.get(file)!;
 }
 
+/** sessionStorage: das Puzzle, das die Übersicht als Vorschau zeigt – der Löser nimmt genau dieses */
+export const NEXT_PUZZLE_KEY = 'rookie:nextPuzzle';
+
 export interface PickOptions {
 	rating: number;
 	theme?: string | null;

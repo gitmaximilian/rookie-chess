@@ -118,7 +118,7 @@
 									<div class="fill {grp.cls}" style:width="{Math.max(4, s.rate * 100)}%"></div>
 								</div>
 								{#if grp.cls === 'weak'}
-									<a class="train" href={resolve(`/puzzles?theme=${s.theme}`)}
+									<a class="train" href={resolve(`/puzzles/train?theme=${s.theme}`)}
 										>{t('profile.train')} →</a
 									>
 								{/if}

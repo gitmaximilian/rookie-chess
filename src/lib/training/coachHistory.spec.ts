@@ -13,6 +13,7 @@ import {
 	type CoachHistoryPoint
 } from './coachHistory';
 import type { GameSkillStats } from './skills';
+import { tableFor } from './skillTables';
 
 const DAY = 86_400_000;
 const now = new Date('2026-11-17T12:00:00Z').getTime();
@@ -140,4 +141,24 @@ test('Wirkt es? Wertung über die letzten 15 Partien, Urteil nach der Schwankung
 	expect(ratingChange(make(1000 + RATING_NOISE), now)!.verdict).toBe('flat');
 	expect(ratingChange(make(1000 - RATING_NOISE - 1), now)!.verdict).toBe('down');
 	expect(LEVEL_NOISE).toBeGreaterThan(RATING_NOISE * 10);
+});
+
+test('Verlauf je Tempo: Blitz mit eigener Eichung, Bullet ohne Spielniveau (Rückmeldung 4.12.2026)', () => {
+	const games = Array.from({ length: 14 }, (_, i) => [
+		row(40 - i),
+		row(40 - i, { speed: 'blitz', myRating: 1100 + i }),
+		row(40 - i, { speed: 'bullet', myRating: 900 })
+	]).flat();
+	const rapid = coachHistory(games);
+	const blitz = coachHistory(games, 'lichess', 'blitz');
+	const bullet = coachHistory(games, 'lichess', 'bullet');
+	expect(rapid).toHaveLength(14);
+	expect(blitz).toHaveLength(14);
+	expect(blitz.at(-1)!.rating).toBe(1113 + 8);
+	expect(rapid.every((p) => p.rating === 1208)).toBe(true);
+	expect(bullet.every((p) => p.index === null)).toBe(true);
+	// gleiche Züge, andere Eichung: im Blitz patzt jeder häufiger → dieselbe Patzerquote ist mehr wert
+	const g = { stats: stats(3, 0.02, 0.02), accuracy: 80 };
+	const window = Array.from({ length: 12 }, () => g);
+	expect(playingLevel(window, tableFor('blitz'))!.value).not.toBe(playingLevel(window)!.value);
 });

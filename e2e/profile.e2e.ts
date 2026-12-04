@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 
 test('Profil zeigt Kennzahlen, Diagramme und Links', async ({ page }) => {
 	// ein Puzzle lösen lassen (Lösung zeigen) → Rating-Historie entsteht
-	await page.goto('/puzzles');
+	await page.goto('/puzzles/train');
 	await expect(
 		page
 			.getByText(/to move – find the best move/)

@@ -26,22 +26,39 @@ export interface SafetyItem {
 	theme: string;
 	/** Kontrolltest-Fassung A/B – solche Aufgaben kommen im Training nicht vor */
 	form?: 'A' | 'B';
+	/**
+	 * weitere, gleich starke Widerlegungen (UCI), mit Stockfish vorgerechnet (scripts/verify-safety.mjs).
+	 * Fehlt das Feld, ist `reply` die einzige – die App muss dann keine Engine mehr fragen.
+	 */
+	alt?: string[];
+	/** bei sicheren Zügen: die stärkste Antwort des Gegners (UCI) – sie gewinnt nichts */
+	best?: string;
+	/** true, sobald die Aufgabe von verify-safety.mjs geprüft wurde (alle Widerlegungen bekannt) */
+	verified?: boolean;
 }
 
-/** kompaktes Format in static/safety/items.json */
-export type RawSafety = [string, string, string, 0 | 1, string, number, string, '' | 'A' | 'B'];
+/** kompaktes Format in static/safety/items.json (9. Feld: weitere Widerlegungen, seit 0.15.0) */
+export type RawSafety =
+	| [string, string, string, 0 | 1, string, number, string, '' | 'A' | 'B']
+	| [string, string, string, 0 | 1, string, number, string, '' | 'A' | 'B', string[]];
 
-export function parseSafety(raw: RawSafety[]): SafetyItem[] {
-	return raw.map(([id, fen, move, safe, reply, rating, theme, form]) => ({
-		id,
-		fen,
-		move,
-		safe: safe === 1,
-		...(reply ? { reply } : {}),
-		rating,
-		theme,
-		...(form ? { form } : {})
-	}));
+/** Datei geprüft? verify-safety.mjs schreibt `1` an Stelle 0 einer Kopfzeile */
+export function parseSafety(raw: (RawSafety | ['v', number])[]): SafetyItem[] {
+	const verified = raw[0]?.[0] === 'v';
+	return raw
+		.filter((r): r is RawSafety => r.length >= 8)
+		.map(([id, fen, move, safe, reply, rating, theme, form, alt]) => ({
+			id,
+			fen,
+			move,
+			safe: safe === 1,
+			...(reply ? { reply } : {}),
+			rating,
+			theme,
+			...(form ? { form } : {}),
+			...(alt?.length ? (safe === 1 ? { best: alt[0] } : { alt }) : {}),
+			...(verified ? { verified } : {})
+		}));
 }
 
 let cache: Promise<SafetyItem[]> | null = null;
@@ -103,10 +120,22 @@ export function gradeSafety(
 	return refuted ? { score: 1, correct: true } : { score: 0.5, correct: false };
 }
 
-/** Ist ein gespielter Zug die gesuchte Widerlegung? (genau der Zug oder Umwandlung in eine Dame) */
+/**
+ * Ist ein gespielter Zug die gesuchte Widerlegung? Die gespeicherte oder eine der vorgerechneten
+ * gleich starken (genau der Zug oder Umwandlung in eine Dame).
+ */
 export function isReply(item: SafetyItem, uci: string): boolean {
 	if (!item.reply) return false;
-	return uci === item.reply || (uci.length === 4 && item.reply.startsWith(uci));
+	const same = (r: string) => uci === r || (uci.length === 4 && r.startsWith(uci));
+	return same(item.reply) || (item.alt ?? []).some(same);
+}
+
+/**
+ * Muss die App einen anderen Zug noch mit Stockfish prüfen? Nur bei Aufgaben, deren Widerlegungen nicht
+ * vorgerechnet sind (ältere items.json). Geprüfte Aufgaben urteilen sofort – kein Warten auf die Engine.
+ */
+export function needsEngine(item: SafetyItem): boolean {
+	return !item.verified;
 }
 
 // ───────── Kontrolltest ─────────

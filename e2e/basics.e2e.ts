@@ -49,5 +49,5 @@ test('Taktik: Gabel lernen, dann mit Puzzles üben', async ({ page }) => {
 	await page.getByRole('button', { name: /Next/ }).click();
 	await expect(page.getByText('Lesson complete!')).toBeVisible();
 	await page.getByRole('link', { name: /Practise with puzzles/ }).click();
-	await expect(page).toHaveURL(/puzzles\?theme=fork/);
+	await expect(page).toHaveURL(/puzzles\/train\?theme=fork/);
 });

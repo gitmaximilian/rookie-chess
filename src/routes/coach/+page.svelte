@@ -166,12 +166,14 @@
 			db.ratings.orderBy('date').toArray()
 		]);
 		// Skill-Penta: ein Tempo gegen Menschen (Standard Rapid) – davon die, die sich analysieren lassen
-		pentaSpeed = await getSetting<PentaSpeed>('pentaSpeed', 'rapid');
+		// Tempo für die ganze Seite (Penta, Uhr, Verlauf): gespeicherte Wahl, sonst das meistgespielte
 		const speeds = PENTA_SPEEDS.map((sp) => ({
 			speed: sp,
 			n: games.filter((g) => isPentaGame(g, sp)).length
 		})).filter((x) => x.n > 0 || x.speed === 'rapid');
-		if (!speeds.some((x) => x.speed === pentaSpeed)) pentaSpeed = 'rapid';
+		const most = [...speeds].sort((a, b) => b.n - a.n)[0]?.speed ?? 'rapid';
+		pentaSpeed = await getSetting<PentaSpeed>('pentaSpeed', most);
+		if (!speeds.some((x) => x.speed === pentaSpeed)) pentaSpeed = most;
 		const pentaGames = games.filter((g) => isPentaGame(g, pentaSpeed));
 		const analysable = pentaGames.filter((g) => g.moves.length >= 6);
 		const stats = computeStats(games, (m) => openingFor(m)?.name ?? null);
@@ -209,8 +211,8 @@
 				motif === 'hanging' || motif === 'mate-allowed' || motif === 'fork'
 					? resolve('/puzzles/safety')
 					: MOTIF_THEME[motif]
-						? resolve(`/puzzles?theme=${MOTIF_THEME[motif]}`)
-						: resolve('/puzzles'),
+						? resolve(`/puzzles/train?theme=${MOTIF_THEME[motif]}`)
+						: resolve('/puzzles/train'),
 			cta: t('coachTab.adv.train'),
 			c: 'var(--warn)'
 		});
@@ -219,7 +221,7 @@
 			icon: Puzzle,
 			title: t('coachTab.adv.themeTitle', { theme: themeName(theme), pct: Math.round(rate * 100) }),
 			text: t('coachTab.adv.themeText'),
-			href: resolve(`/puzzles?theme=${theme}`),
+			href: resolve(`/puzzles/train?theme=${theme}`),
 			cta: t('coachTab.adv.train'),
 			c: 'var(--c-puzzle)'
 		});
@@ -232,7 +234,7 @@
 				icon: Target,
 				title: t('coachTab.adv.mistakesTitle', { n: mistakes }),
 				text: t('coachTab.adv.mistakesText'),
-				href: resolve('/puzzles?mode=mistakes'),
+				href: resolve('/puzzles/train?mode=mistakes'),
 				cta: t('coachTab.adv.practise'),
 				c: 'var(--bad)'
 			});
@@ -273,10 +275,12 @@
 			.slice(0, 30);
 		const clockSummary = poolClock(clockStats);
 		const overall = overallLevel(skillRaw, table);
+		// Verlauf im gewählten Tempo (bis 0.14 immer Rapid – Rückmeldung 4.12.2026)
+		const historySource = targetSource(games, pentaSpeed);
 		d = {
 			name: linked.lichess || linked.chesscom || '',
-			history: coachHistory(games),
-			historySource: targetSource(games),
+			history: coachHistory(games, historySource, pentaSpeed),
+			historySource,
 			games: games.length,
 			stats,
 			last,
@@ -469,9 +473,10 @@
 		<!-- 1. Was diese Woche? Die Verordnung: Dosis, Urteil, Weg zu 1600 -->
 		<CoachWeek />
 
-		<!-- 2. Wo stehst du? Spielstärke (oben) und Penta -->
-		<section class="tone-coach block skills">
-			{#if d.speeds.length > 1}
+		<!-- Tempo für alles darunter: Penta, Uhr und Verlauf (bis 0.14 galt der Verlauf nur für Rapid) -->
+		{#if d.speeds.length > 1}
+			<div class="speed-bar" data-testid="speed-bar">
+				<span class="speed-label">{t('skills.speedFor')}</span>
 				<div
 					class="speeds"
 					role="radiogroup"
@@ -488,7 +493,11 @@
 						>
 					{/each}
 				</div>
-			{/if}
+			</div>
+		{/if}
+
+		<!-- 2. Wo stehst du? Spielstärke (oben) und Penta -->
+		<section class="tone-coach block skills">
 			{@render coverage()}
 			{#if d.coverage.done < 3 && pentaSpeed !== 'bullet'}
 				<p class="penta-need" data-testid="penta-need">
@@ -527,7 +536,7 @@
 		/>
 
 		<!-- 4. Wirkt es? Entwicklung und Lernkennzahlen -->
-		<CoachHistory history={d.history} source={d.historySource} />
+		<CoachHistory history={d.history} source={d.historySource} speed={pentaSpeed} />
 
 		<!-- Wertungsverlauf, Genauigkeit je Partie, typische Fehler und Erkenntnisse: Tab „Statistik“ -->
 		<a class="all card pressable" href={resolve('/coach/stats')}>
@@ -558,27 +567,58 @@
 		font-size: 1.1rem;
 	}
 
+	/* Tempo-Umschalter: klebt beim Scrollen oben, gilt für Penta, Uhr und Verlauf */
+	.speed-bar {
+		position: sticky;
+		top: calc(var(--safe-top, 0px) + 0.5rem);
+		z-index: 20;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.35rem 0.35rem 0.35rem 0.85rem;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--surface) 97%, transparent);
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+		border: 1px solid var(--line);
+		box-shadow: 0 6px 18px -12px rgb(0 0 0 / 0.35);
+		align-self: flex-start;
+		max-width: 100%;
+	}
+
+	.speed-label {
+		font-size: 0.8rem;
+		font-weight: 650;
+		color: var(--text-2);
+		white-space: nowrap;
+	}
+
 	.speeds {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 2px;
+		overflow-x: auto;
+		scrollbar-width: none;
 	}
 
 	.speeds button {
 		min-height: 36px;
 		padding: 0 0.8rem;
 		border-radius: 999px;
-		border: 1px solid var(--line-strong);
-		background: var(--surface);
-		color: var(--text);
+		border: 0;
+		background: transparent;
+		color: var(--text-2);
 		font: inherit;
 		font-size: 0.85rem;
+		font-weight: 600;
+		white-space: nowrap;
 		cursor: pointer;
+		transition:
+			background-color var(--dur, 160ms) var(--ease-out, ease-out),
+			color var(--dur, 160ms) var(--ease-out, ease-out);
 	}
 
 	.speeds button.on {
 		background: var(--accent);
-		border-color: var(--accent);
 		color: #fff;
 	}
 

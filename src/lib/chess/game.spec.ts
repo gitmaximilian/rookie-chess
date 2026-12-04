@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game, INITIAL_FEN, sanForUci } from './game';
+import { replayed, Game, INITIAL_FEN, sanForUci } from './game';
 
 describe('Game', () => {
 	it('spielt legale Züge und erzeugt SAN', () => {
@@ -58,4 +58,15 @@ describe('Game', () => {
 		expect(g.moves[2].captured).toBe('pawn');
 		expect(sanForUci(INITIAL_FEN, 'b1c3')).toBe('Nc3');
 	});
+});
+
+it('replayed spielt jede Zugfolge nur einmal nach und erkennt verlängerte Folgen', () => {
+	const moves = ['e2e4', 'e7e5', 'g1f3'];
+	const a = replayed(moves);
+	expect(replayed(moves)).toBe(a);
+	expect(a.fen).toBe(Game.fromUciMoves(moves).fen);
+	moves.push('b8c6');
+	const b = replayed(moves);
+	expect(b).not.toBe(a);
+	expect(b.ply).toBe(4);
 });

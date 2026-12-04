@@ -340,7 +340,7 @@
 							{t('decision.rapidReview')}
 						</a>
 					{:else if summary.m}
-						<a class="btn" href={resolve('/puzzles?mode=mistakes')}
+						<a class="btn" href={resolve('/puzzles/train?mode=mistakes')}
 							><Sparkles size={18} /> {t('import.practise')}</a
 						>
 					{/if}
