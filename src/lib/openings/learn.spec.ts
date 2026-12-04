@@ -7,6 +7,7 @@ import { coursePlan } from './chunks';
 import { cardId } from './keys';
 import { addLine } from './repertoire';
 import {
+	addReply,
 	chunkCardIds,
 	countRepertoireDue,
 	courseState,
@@ -85,6 +86,17 @@ describe('Lern-Sitzung speichern', () => {
 		const q = await loadReviewQueue();
 		expect(q[0].san).toBe('c5');
 		expect(q[0].context).toEqual(['e2e4']);
+	});
+
+	it('Antwort ergänzen: neuer Zug mit Notiz, sofort fällig, mit Kontext', async () => {
+		await addLine('white', ['e2e4', 'e7e5', 'g1f3']);
+		const r = await addReply('white', ['e2e4', 'e7e5', 'g1f3', 'd7d6'], 'd2d4', 'von Stockfish');
+		expect(r?.san).toBe('d4');
+		const node = await db.repertoire.get(r!.nodeId);
+		expect(node).toMatchObject({ mine: true, comment: 'von Stockfish' });
+		const q = await loadReviewQueue();
+		expect(q.map((c) => c.san)).toContain('d4');
+		expect(q.find((c) => c.san === 'd4')?.context).toEqual(['e2e4', 'e7e5', 'g1f3', 'd7d6']);
 	});
 });
 

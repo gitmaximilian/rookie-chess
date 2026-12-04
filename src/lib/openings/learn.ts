@@ -286,7 +286,8 @@ export async function makeDue(id: string): Promise<string> {
 export async function addReply(
 	color: Side,
 	moves: string[],
-	reply: string
+	reply: string,
+	note = ''
 ): Promise<{ nodeId: string; san: string } | null> {
 	const g = Game.fromUciMoves(moves);
 	const before = g.fen;
@@ -295,7 +296,8 @@ export async function addReply(
 	await addLine(color, [...moves, reply], undefined, false);
 	const id = nodeId(color, before, mv.uci);
 	const node = await db.repertoire.get(id);
-	if (node) await db.repertoire.put({ ...node, comment: 'engine' });
+	// Herkunft als Notiz – im Editor sichtbar und änderbar
+	if (node && note && !node.comment) await db.repertoire.put({ ...node, comment: note });
 	await db.reviewCards.put({
 		id: cardId(id),
 		kind: 'repertoire',

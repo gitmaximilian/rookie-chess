@@ -58,7 +58,9 @@
 	height: 100%;
 }
 
-cg-board {
+/* doppelt verankert: lädt ein MiniBoard board.css vor chessground.base.css, setzt base sonst „cover“ */
+cg-board,
+.cg-wrap cg-board {
 	background: repeating-conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%) 0 0 / 25% 25%;
 	border-radius: 0;
 }

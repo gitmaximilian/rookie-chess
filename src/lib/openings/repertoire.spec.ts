@@ -9,6 +9,9 @@ import {
 	hasStarter,
 	movesAt,
 	removeNode,
+	removeNodeUndoable,
+	restoreRemoved,
+	setComment,
 	repertoireStats,
 	afterFen
 } from './repertoire';
@@ -56,6 +59,33 @@ describe('Repertoire', () => {
 		const left = await db.repertoire.toArray();
 		expect(left.map((r) => r.san).sort()).toEqual(['d4', 'd5']);
 		expect(afterFen(left.find((r) => r.san === 'd4')!)).toContain(' b ');
+	});
+});
+
+describe('Löschen mit Rückgängig', () => {
+	it('entfernt mit Fortsetzung und stellt alles wieder her, auch ohne Löschmarke', async () => {
+		await addLine('white', ['e2e4', 'e7e5', 'g1f3']);
+		const [e4] = await movesAt('white', new Game().fen);
+		const removed = await removeNodeUndoable(e4);
+		expect(removed.nodes).toHaveLength(3);
+		expect(removed.cards).toHaveLength(2);
+		expect(await db.repertoire.count()).toBe(0);
+		await restoreRemoved(removed);
+		expect(await db.repertoire.count()).toBe(3);
+		expect(await db.reviewCards.count()).toBe(2);
+		const tomb = (await db.settings.get('tombstones'))?.value as {
+			repertoire?: Record<string, number>;
+		};
+		for (const n of removed.nodes) expect(tomb.repertoire?.[n.id]).toBeUndefined();
+	});
+
+	it('Notiz zu einem Zug', async () => {
+		await addLine('white', ['e2e4']);
+		const [e4] = await movesAt('white', new Game().fen);
+		await setComment(e4.id, '  Zentrum!  ');
+		expect((await db.repertoire.get(e4.id))?.comment).toBe('Zentrum!');
+		await setComment(e4.id, '');
+		expect((await db.repertoire.get(e4.id))?.comment).toBeUndefined();
 	});
 });
 
